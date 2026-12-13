@@ -128,6 +128,48 @@ case "$cc_out" in
     *) FAIL=$((FAIL + 1)) ;;
 esac
 
+# 三条"静默损坏"回归。它们不是算错，而是**以成功回报丢东西**：
+# 越界读去重表、试跑清空语料、超长输入截断后报 0。算错能看出来，静默丢不能。
+printf '%-31s' "静默损坏回归"
+SLT="${TMPDIR:-/tmp}/aic_silent"
+mkdir -p "$SLT"
+slt_bad=""
+
+# 1) 解数超过去重表容量：不许越界，且必须把解列全
+facts=""
+n=0
+while [ "$n" -lt 200 ]; do
+    facts="$facts 甲${n}|测|乙${n}"
+    n=$((n + 1))
+done
+# shellcheck disable=SC2086
+big_out=$(./aic_seed query "X|测|Y" $facts 2>/dev/null) || big_out=""
+big_n=$(printf '%s\n' "$big_out" | grep -c '解[0-9]*:' || true)
+[ "$big_n" -eq 200 ] || slt_bad="$slt_bad 去重越界($big_n/200)"
+
+# 2) 超长文本不许截断后报成功
+long=$(printf '%08000d' 0)
+long="$long$long$long"
+if ./aic_seed compress "$long" >/dev/null 2>&1; then
+    slt_bad="$slt_bad 超长压缩未报错"
+fi
+
+# 3) 0 案例的收割不许覆盖已有语料
+if [ -x ./aic_harvest ]; then
+    printf 'keep\n' > "$SLT/keep.txt"
+    if ./aic_harvest samples/accum.c -o "$SLT/keep.txt" -i "$SLT/keep.tsv" >/dev/null 2>&1; then
+        slt_bad="$slt_bad 收割未拒绝(rc)"
+    fi
+    grep -q '^keep$' "$SLT/keep.txt" || slt_bad="$slt_bad 收割覆盖了语料"
+fi
+
+if [ -z "$slt_bad" ]; then
+    echo "越界、截断、误覆盖 -> 三处都拒绝"
+else
+    echo "回归失败:$slt_bad"
+    FAIL=$((FAIL + 1))
+fi
+
 echo "=============================="
 if [ "$FAIL" -eq 0 ]; then
     echo "全部通过：没有判定不符的案例。"
