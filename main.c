@@ -357,10 +357,16 @@ static int run_explain(const char *spec)
             }
         }
         if (known) {
-            if (nlg_explain(b, tri, NULL, text, sizeof(text)) == 0)
+            if (nlg_explain(b, tri, NULL, text, sizeof(text)) == 0 && text[0])
                 printf("%s\n", text);
-        } else if (nlg_why(b, tri, text, sizeof(text)) == 0) {
+            else
+                printf("这条结论在事实库里，但找不出可陈述的依据。\n");
+        } else if (nlg_why(b, tri, text, sizeof(text)) == 0 && text[0]) {
             printf("%s\n", text);
+        } else {
+            /* 什么依据都找不到时别交白卷：沉默返回 0 会让人以为"解释过了" */
+            printf("关于【%s】：库里既没有这条事实，也没有能推出它的规则。\n",
+                   spec ? spec : "");
         }
     }
     seed_destroy(b);

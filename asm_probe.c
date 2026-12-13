@@ -498,7 +498,7 @@ int asm_probe_audit(Brain *b, const char *path, const char *outdir)
     ap_declare_abi(b);
 
     printf("\n========== 指令级审计：%s ==========\n", path);
-    if (ap_scan(b, path, fns, AP_MAX_FN, &fn_n) != 0) return -1;
+    if (ap_scan(b, path, fns, AP_MAX_FN, &fn_n) != 0) return -1;   /* ap_scan 已说明原因 */
     if (fn_n == 0) {
         printf("未识别出任何函数（需要 .type <名>, @function 或列首标号）\n");
         return -1;
