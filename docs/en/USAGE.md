@@ -226,3 +226,93 @@ Two rules worth not cutting corners on:
 - `MutexAutoLock guard(mtx)` unlocks automatically when it goes out of scope, so the harvester treats the last line of the function as the unlock point. Such sites are all positive pairing cases; there is no "locked but forgot to unlock" negative case.
 
 Evidence records only paths relative to the `--dir` source root. When a single file is passed without `--dir`, only the file name is recorded — never a host absolute path.
+
+---
+
+## 10. Backward querying: "under what conditions does this goal hold?"
+
+The forward chain computes a closure — everything that can be derived. Backward solving answers a different question: **given a goal, which bindings make it hold?** The two paths share the same symbols, facts, rules and type signatures, but the algorithms are two independent implementations.
+
+```bash
+# Known facts: 文件A and 文件B share a hash and match as entities
+./aic_seed query "X|同源|Y" 文件A|哈希一致|文件B 文件A|实体一致|文件B
+```
+
+```
+========== 回溯查询 ==========
+查询: X|同源|Y   启发=0  最大解数=0
+  解1: X=文件A, Y=文件B
+共 1 个解；步数=43 剪枝=0 解=2 环解作废=0
+```
+
+Syntax rules:
+
+| Position | Meaning |
+|---|---|
+| `X` `Y` `Z` `W` | Query variables. The same name twice is the same variable (`X|同源|X` asks "who is cognate with itself") |
+| `*` | Anonymous placeholder, accepts no binding |
+| Anything else | A constant symbol; it must already be in the symbol table |
+| Fourth argument, if numeric | Maximum number of solutions; `0` or omitted means all |
+| Remaining triple arguments | Premises for this query only, fed directly — no need to `say` them first |
+
+A value like `_G1` in the output is a variable **not constrained by any premise**. It means "this position can be anything", not an error.
+
+### Heuristic switches
+
+```bash
+AIC_HEUR=4 ./aic_seed query "X|同源|Y" 文件A|实体一致|文件B
+```
+
+| Bit | Meaning |
+|---|---|
+| `1` | Relevance first: goals with smaller solution spaces run earlier; the rest are ordered greedily by shared-variable count |
+| `2` | Entanglement: goals sharing more variables are placed adjacent |
+| `4` | Constraint propagation: after each goal, push new bindings into the remaining goals and check for definite contradictions only |
+
+Three promises: **order and speed change, the solution set does not.** Invariants 3 and 10 of `./aic_seed logic` guard exactly that. The original "product of solution-count upper bounds" pruning was dropped — the upper bound for a conjunction is the product of the branches' counts, which is astronomical while real solutions are few, so the threshold was never crossed and the code was dead.
+
+### Cross-checking the two paths
+
+```bash
+./aic_seed crosscheck
+```
+
+Every conclusion the forward chain derived must be re-provable by backward querying. This is the only proof that one body of knowledge has two independent implementations, and it is part of `train_all.sh`.
+
+### The 13 invariants
+
+```bash
+./aic_seed logic
+```
+
+Each one corresponds to a semantic point that genuinely breaks:
+
+1. Unifying a variable with a term containing itself must fail (occurs check)
+2. `Or` interleaving: when the first branch is infinite, the second must still yield solutions
+3. Any combination of heuristics yields exactly the same solution set
+4. `State` is immutable: structurally identical before and after a call
+5. No arena residue after a single query
+6. Forward chain and backward query agree
+7. Substitution chains are shared: a new binding does not copy the old chain
+8. `Not` idempotence (**holds for satisfiability only**, see below)
+9. Negated premises are translated completely: `!X|入栈|Y` must become `Not`, never an ordinary premise
+10. Constraint propagation never prunes a legitimate solution
+11. Deferred and immediate occurs checks agree (both exclude cyclic solutions)
+12. Left recursion is reported honestly
+13. `Fresh` never collides
+
+### Three semantic boundaries you must know
+
+**Negation does not commute with conjunction.** `And(Not(g), h)` and `And(h, Not(g))` are not the same thing — `Not` decides whether `g` has a solution *at that point, under the bindings already made*. So heuristic reordering happens only inside **runs of goals that contain no `Not`**; `Not` goals stay pinned in place. Without that, "any heuristic gives the same solution set" is simply false on rule sets with negated premises.
+
+**`Not(Not(g))` equals `g` in satisfiability only, not in solution set.** When `Not` succeeds it returns the original state S; how many solutions `g` had and what they bound is lost. That is the non-monotonicity of negation-as-failure, not an implementation defect. Invariant 8 is written against satisfiability and does not pretend to be stronger.
+
+**Deferred occurs checking strains against immutable chains.** Skipping the check permits `X→f(X)`, after which `walk` loops. Deferred mode therefore relies on cycle detection at `Reify` time to void that solution — otherwise it is not "the solution is voided" but "the whole query hangs". Invariant 11 runs both implementations against the same cases; both must yield 0 solutions.
+
+### When backward solving beats forward chaining
+
+- **Targeted questions**: you want to know whether one specific goal holds, without computing the whole closure.
+- **You want the bindings**: "which X and Y satisfy this relation" — the forward chain gives facts, backward querying gives solutions.
+- **Cross-validation**: two independent implementations agreeing is stronger evidence than one implementation passing a hundred times.
+
+Poor fits: when you need the full closure (backward solving expands on demand and never saturates), and when the rule set contains left recursion (`Not` will not terminate; invariant 12 reports left recursion honestly, and the translator must reject it or pre-process to a fixed point).

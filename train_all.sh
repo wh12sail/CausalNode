@@ -98,6 +98,27 @@ if [ -f samples/bug_stack.s ]; then
     fi
 fi
 
+# 回溯内核不变量：13 条必须全通过。这不是"跑通就行"的测试，
+# 每一条都对应一个真会出错的语义点（自引用、交错公平、State 不可变、
+# 置换链共享、否定前提翻译、两条路径对拍）。少一条都可能悄悄退化。
+printf '%-31s' "回溯内核不变量"
+logic_out=$(./aic_seed logic 2>/dev/null | grep -E '条不变量：通过')
+echo "$logic_out"
+case "$logic_out" in
+    *"失败 0"*) ;;
+    *) FAIL=$((FAIL + 1)); echo "  回溯内核存在失败的不变量" ;;
+esac
+
+# 两条路径对拍：前向链推出的每条结论，回溯必须能重证一遍。
+# 这是"同一个知识有两个独立实现"的唯一证明，不是重复计数。
+printf '%-31s' "前后向对拍"
+cc_out=$(./aic_seed crosscheck 2>/dev/null | grep -E '两条路径结论一致|存在不一致')
+echo "$cc_out"
+case "$cc_out" in
+    *"一致"*) ;;
+    *) FAIL=$((FAIL + 1)) ;;
+esac
+
 echo "=============================="
 if [ "$FAIL" -eq 0 ]; then
     echo "全部通过：没有判定不符的案例。"

@@ -25,6 +25,7 @@
  */
 
 #include "aic.h"
+#include "logic.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -459,6 +460,96 @@ static int run_audit(const char *path, const char *outdir)
     return rc < 0 ? 1 : 0;
 }
 
+/* 自检场景：给前向链与回溯查询一个共同的出发点。
+ * 重复断言同一条事实是幂等的，不会污染记忆。 */
+static void assert_scene(Brain *b)
+{
+    int a = engine_sym_find(b, "文件A");
+    int bb = engine_sym_find(b, "文件B");
+    int h = engine_sym_find(b, "哈希一致");
+    int e = engine_sym_find(b, "实体一致");
+    int tri[3];
+
+    if (a > 0 && bb > 0 && h > 0) {
+        tri[0] = a; tri[1] = h; tri[2] = bb;
+        engine_fact_assert(b, tri, 1, -1, "scene:input");
+        tri[0] = bb; tri[1] = h; tri[2] = a;
+        engine_fact_assert(b, tri, 1, -1, "scene:input");
+    }
+    if (a > 0 && bb > 0 && e > 0) {
+        tri[0] = a; tri[1] = e; tri[2] = bb;
+        engine_fact_assert(b, tri, 1, -1, "scene:input");
+    }
+}
+
+/* logic：跑回溯内核的 13 条不变量 */
+static int run_logic(void)
+{
+    Brain *b = seed_init();
+    int fail;
+    if (!b) return 1;
+    engine_load_seed_rules(b);
+    git_store_load_rules(b, "cold_repo");
+    engine_retype_all(b);
+    fail = logic_selftest(b);
+    seed_destroy(b);
+    return fail == 0 ? 0 : 2;
+}
+
+/* query：回溯查询——问"这个目标在哪些绑定下成立"。
+ *
+ * 冷记忆里的事实自动参与；命令行还可以直接投喂本次查询的前提，
+ * 不必先 say 一遍——回调查询本来就是一次性的假设推演：
+ *     aic_seed query "X|同源|Y" 文件A|哈希一致|文件B 文件A|实体一致|文件B
+ * 纯数字参数解释为"最多取几个解"。 */
+static int run_query(int argc, char **argv)
+{
+    Brain *b = seed_init();
+    int n, i, max = 0;
+
+    if (!b) return 1;
+    engine_load_seed_rules(b);
+    git_store_load_rules(b, "cold_repo");
+    engine_retype_all(b);
+
+    i = 3;
+    if (i < argc && argv[i][0] >= '0' && argv[i][0] <= '9') {
+        max = atoi(argv[i]);
+        i++;
+    }
+    for (; i < argc; i++) {
+        char why[192] = "";
+        int rc = assert_fact_text(b, argv[i], why, sizeof(why));
+        if (rc == -2)
+            printf("[类型门禁] 拒绝 %s：%s\n", argv[i], why);
+        else if (rc != 0)
+            printf("[忽略] 无法解析为三元组：%s\n", argv[i]);
+    }
+
+    n = logic_query_cli(b, argv[2], max, logic_heur_from_env());
+    seed_destroy(b);
+    return n < 0 ? 1 : 0;
+}
+
+/* crosscheck：前向链推出的每条结论，回溯必须能重证一遍 */
+static int run_crosscheck(void)
+{
+    Brain *b = seed_init();
+    int bad;
+    if (!b) return 1;
+    engine_load_seed_rules(b);
+    git_store_load_rules(b, "cold_repo");
+    engine_retype_all(b);
+    assert_scene(b);
+    engine_think(b, 64);
+    printf("\n========== 前向链 / 回溯 对拍 ==========\n");
+    printf("前向链事实=%d 规则=%d\n", b->fact_count, b->rule_count);
+    bad = logic_crosscheck(b, 1);
+    printf("%s\n", bad == 0 ? "两条路径结论一致。" : "存在不一致，需要复核。");
+    seed_destroy(b);
+    return bad == 0 ? 0 : 2;
+}
+
 /* compress：把复杂因果串压成「成语」槽，并报告压缩率 */
 static int run_compress(const char *text)
 {
@@ -516,6 +607,9 @@ static void usage(const char *prog)
     printf("  %s compress <文本>             文言文压缩：复杂因果→「成语」槽\n", prog);
     printf("  %s decompress <文本>           按需解压：「成语」槽→原始因果串\n", prog);
     printf("  %s roundtrip <文本>            无损自检：压缩→解压逐字节比对\n", prog);
+    printf("  %s query <主体|谓词|客体> [n]  回溯查询：X/Y/Z/W 为变量，*=匿名占位，n=最多解数\n", prog);
+    printf("  %s crosscheck                  前向链与回溯路径对拍：推出过的必须能重证\n", prog);
+    printf("  %s logic                       回溯内核 13 条不变量自检\n", prog);
     printf("  %s archive [clean]             两层归档：.tar 归档库 + .xz 压缩库\n", prog);
     printf("                                （默认保留分片；加 clean 则归档后清理旧分片）\n");
     printf("案例格式见 docs/SPEC.md 与 train.c 顶部注释；示例见 train_cases.example.txt\n");
@@ -533,6 +627,9 @@ int main(int argc, char **argv)
     if (argc == 3 && strcmp(argv[1], "compress") == 0) return run_compress(argv[2]);
     if (argc == 3 && strcmp(argv[1], "decompress") == 0) return run_decompress(argv[2]);
     if (argc == 3 && strcmp(argv[1], "roundtrip") == 0) return run_roundtrip(argv[2]);
+    if (argc == 2 && strcmp(argv[1], "logic") == 0) return run_logic();
+    if (argc >= 3 && strcmp(argv[1], "query") == 0) return run_query(argc, argv);
+    if (argc == 2 && strcmp(argv[1], "crosscheck") == 0) return run_crosscheck();
     if (argc == 2 && strcmp(argv[1], "archive") == 0) return memory_pack_logs(0);
     if (argc == 3 && strcmp(argv[1], "archive") == 0 &&
         strcmp(argv[2], "clean") == 0) return memory_pack_logs(1);

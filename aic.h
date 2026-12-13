@@ -299,6 +299,7 @@ int    arena_init(Arena *a, size_t capacity);
 void   arena_destroy(Arena *a);
 void   arena_reset(Arena *a);
 void  *arena_alloc(Arena *a, size_t size);
+int    arena_reserve(Arena *a, size_t extra);   /* 扩容；只增容量，不动 offset */
 
 /* ---------------- 模块5：防自毁门禁 ---------------- */
 int    guard_check_origin(const char *origin);

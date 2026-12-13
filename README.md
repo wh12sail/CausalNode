@@ -41,7 +41,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 Versioning: This alpha release is versioned 0.01.0 for build-tool compatibility. The project's intended version is 0.01, in homage to the early Linux kernel versioning. 0.01.0 and 0.01 refer to the same release.
 
 - `sh build.sh` 一条命令编译并跑通内置演示，无第三方依赖
-- **13 套回归、4733 个判定案例，全部 0 不符**，其中 4230 例来自 Linux 7.3、248 例来自 Firefox 145 的 C++ 源码
+- **13 套回归、4733 个判定案例，全部 0 不符**，其中 4230 例来自 Linux 7.3、248 例来自 Firefox 145 的 C++ 源码；另有回溯内核 13 条不变量与前后向对拍两项自检
 - 法则库 **97 条**，锁在 `cold_repo/rules/`，每条带来源与支持度。跑训练会往上加——起点不同（冷库有无历史）学到的条数会略有差异，这是它真在学，不是固定表。
 - 指令级审计可用：喂一段 x86-64 汇编，指出栈不平衡、callee-saved 寄存器未存就覆盖、call 点未 16 字节对齐
 
@@ -70,6 +70,10 @@ Versioning: This alpha release is versioned 0.01.0 for build-tool compatibility.
 
 **6. 收敛闭环防自举膨胀。** 新候选如果与既有法则**同构**，或被既有法则 **θ-包摄**（存在替换使前者前提全落在后者前提里、结论相同），就拒绝入库——派生它不增加任何信息。阈值 100 次实证，可用环境变量做 A/B。
 
+**7. 还有一条回溯路径，独立实现。** 前向链是"从事实出发，把所有能推的都推出来"；回溯求解是"给定一个目标，问它在哪些绑定下成立"。两条路径共享符号表、事实库、规则库和类型签名，但算法各写一份——独立实现才能互为对照。前向链推出的每一条结论，回溯都必须能重证一遍，否则就是其中一边错了。这条对拍是回归的一部分，不是一次性检查。
+
+回溯内核按 `项 / 置换 / 状态 / 目标` 四层拆开：置换是不可变链（新增绑定只产生一个节点指向旧链，不复制整张表），状态是（置换链 + 约束集合），目标是从状态到惰性解序列的纯函数。出现检查固定为**立即检查**，`Not` 通过与合取不重排来保证语义。
+
 ## 快速开始
 
 ```bash
@@ -94,6 +98,9 @@ sh train_all.sh      # 13 套回归，约一两分钟
 | `./aic_seed decompress <文本>` | 按需解压，还原原始因果串 |
 | `./aic_seed roundtrip <文本>` | 无损自检：压缩再解压，逐字节比对 |
 | `./aic_seed archive [clean]` | 两层归档：`.tar` 归档库 + `.xz` 压缩库 |
+| `./aic_seed query <主体\|谓词\|客体> [n] [事实…]` | 回溯查询：`X/Y/Z/W` 为变量，`*` 匿名占位，`n` 为最多解数 |
+| `./aic_seed crosscheck` | 前向链与回溯路径对拍 |
+| `./aic_seed logic` | 回溯内核 13 条不变量自检 |
 
 案例格式见 `train.c` 顶部注释与 `docs/SPEC.md`，示例见 `train_cases.example.txt`。
 
@@ -103,7 +110,8 @@ sh train_all.sh      # 13 套回归，约一两分钟
 .
 ├── aic.h              公共类型与常量
 ├── main.c             命令行入口
-├── engine.c           推演引擎：合一、类型门禁、冲突消解、收敛判据
+├── engine.c           推演引擎：合一、类型门禁、冲突消解、收敛判据（前向）
+├── logic.c            回溯求解内核：项、置换链、状态、目标、惰性流（与前向并列）
 ├── types.c            类型系统与谓词签名
 ├── memory.c           热记忆：符号、事实、规则、轨迹
 ├── git_store.c        冷记忆：规则落盘与版本管理

@@ -41,7 +41,7 @@ A work in progress, but it genuinely runs.
 Versioning: This alpha release is versioned 0.01.0 for build-tool compatibility. The project's intended version is 0.01, in homage to the early Linux kernel versioning. 0.01.0 and 0.01 refer to the same release.
 
 - `sh build.sh` compiles and runs the built-in demo with a single command, with no third-party dependencies
-- **13 regression suites, 4,733 decision cases, all with 0 mismatches**, of which 4,230 come from Linux 7.3 and 248 from Firefox 145 C++ source code
+- **13 regression suites, 4,733 decision cases, all with 0 mismatches**, of which 4,230 come from Linux 7.3 and 248 from Firefox 145 C++ source code; plus two self-checks: the backward kernel's 13 invariants and the forward/backward cross-check
 - The rule base has **97 rules**, locked in `cold_repo/rules/`, each with a source and a support count. Running training adds more—the number learned varies slightly depending on the starting point (whether the cold repository has history), which shows it is genuinely learning, not a fixed table.
 - Instruction-level auditing is available: feed it a piece of x86-64 assembly and it points out stack imbalance, callee-saved registers overwritten before being saved, and call sites not aligned to 16 bytes
 
@@ -70,6 +70,10 @@ This section matters more than the one above.
 
 **6. A convergence loop prevents bootstrap bloat.** If a new candidate is **isomorphic** to an existing law, or is **θ-subsumed** by an existing law (there exists a substitution such that all of the former's premises fall within the latter's premises and the conclusions are identical), it is rejected from the repository—deriving it adds no information. The threshold is 100 empirical instances, and environment variables can be used for A/B testing.
 
+**7. There is a second, independently implemented backward path.** The forward chain starts from facts and derives everything it can; backward solving asks, for a given goal, which bindings make it hold. The two paths share the symbol table, fact base, rule base and type signatures, but the algorithms are written twice—only independent implementations can check each other. Every conclusion the forward chain derives must be re-provable backward, or one of the two is wrong. That cross-check is part of the regression suite, not a one-off.
+
+The backward kernel is split into four layers: term, substitution, state, goal. Substitutions are immutable chains (a new binding allocates one node pointing at the old chain; the table is never copied); a state is a substitution chain plus a constraint set; a goal is a pure function from state to a lazy sequence of solutions. Occurs checking is fixed to **immediate**, and `Not` keeps its meaning by never being reordered across a conjunction.
+
 ## Quick Start
 
 ```bash
@@ -94,6 +98,9 @@ You need `gcc`, POSIX `sh`, and `tar` + `xz` (to restore the cold repository fro
 | `./aic_seed decompress <文本>` | Decompress on demand, restoring the original causal chain |
 | `./aic_seed roundtrip <文本>` | Lossless self-check: compress then decompress, compare byte by byte |
 | `./aic_seed archive [clean]` | Two-tier archiving: a `.tar` archive repository + a `.xz` compressed repository |
+| `./aic_seed query <subject\|predicate\|object> [n] [facts…]` | Backward query: `X/Y/Z/W` are variables, `*` an anonymous placeholder, `n` the solution cap |
+| `./aic_seed crosscheck` | Cross-check the forward chain against the backward path |
+| `./aic_seed logic` | Self-test of the backward kernel's 13 invariants |
 
 For the case format, see the comments at the top of `train.c` and [docs/en/SPEC.md](docs/en/SPEC.md); for examples, see `train_cases.example.txt`.
 
@@ -103,7 +110,8 @@ For the case format, see the comments at the top of `train.c` and [docs/en/SPEC.
 .
 ├── aic.h              Public types and constants
 ├── main.c             Command-line entry point
-├── engine.c           Inference engine: unification, type gating, conflict resolution, convergence criteria
+├── engine.c           Inference engine: unification, type gating, conflict resolution, convergence (forward)
+├── logic.c            Backward solver: terms, substitution chains, states, goals, lazy streams
 ├── types.c            Type system and predicate signatures
 ├── memory.c           Hot memory: symbols, facts, rules, traces
 ├── git_store.c        Cold memory: rule persistence and version control

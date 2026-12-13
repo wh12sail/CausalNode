@@ -29,7 +29,7 @@ set -e
 cd "$(dirname "$0")"
 
 MISSING=""
-for f in aic.h main.c arena.c guard.c engine.c types.c memory.c git_store.c train.c nlg.c asm_probe.c dict.txt; do
+for f in aic.h logic.h main.c arena.c guard.c engine.c types.c memory.c git_store.c train.c nlg.c asm_probe.c logic.c dict.txt; do
     [ -f "$f" ] || MISSING="$MISSING $f"
 done
 if [ -n "$MISSING" ]; then
@@ -40,7 +40,7 @@ fi
 
 echo "[1/2] 正在用 gcc 编译（绕过 make）..."
 gcc -D_POSIX_C_SOURCE=200809L -std=c99 -Wall -Wextra -O2 \
-    -o aic_seed main.c arena.c guard.c engine.c types.c memory.c git_store.c train.c nlg.c asm_probe.c
+    -o aic_seed main.c arena.c guard.c engine.c types.c memory.c git_store.c train.c nlg.c asm_probe.c logic.c
 chmod +x aic_seed
 gcc -D_POSIX_C_SOURCE=200809L -std=c99 -Wall -Wextra -O2 -o aic_harvest harvest.c
 echo "[2/2] 编译完成，产物权限: $(ls -l aic_seed | cut -d' ' -f1)"

@@ -64,3 +64,26 @@ void *arena_alloc(Arena *a, size_t size)
     a->offset = aligned + size;
     return a->buffer + aligned;
 }
+
+/* 扩容：为回溯求解准备足够的项空间。
+ *
+ * arena 原本"只在启动时 malloc 一次"，这是给前向链设计的——前向链
+ * 每个 tick 都 reset，用量恒定。回溯求解不是：一次查询要造几千到几万个
+ * Term 与置换节点，1MB 的池直接分配失败。
+ *
+ * 这里只加容量、不动 offset：已分配的指针全部保持有效（realloc 会搬移，
+ * 但调用者只在 reset 之后重新取指针，而本函数只在查询开始前调用）。
+ * 回收语义仍是 O(1) 的 offset 回退，不引入逐对象 free。 */
+int arena_reserve(Arena *a, size_t extra)
+{
+    unsigned char *nb;
+    size_t need;
+    if (!a || !a->buffer) return -1;
+    if (extra <= a->capacity - a->offset) return 0;
+    need = a->offset + extra;
+    nb = (unsigned char *)realloc(a->buffer, need);
+    if (!nb) return -1;
+    a->buffer = nb;
+    a->capacity = need;
+    return 0;
+}
