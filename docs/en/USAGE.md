@@ -177,6 +177,10 @@ Each `.rule` file carries structured fields (`# premise:` / `# conclusion:` / `#
 | `AIC_NO_GIT=1` | infer only, do not write to disk | `AIC_NO_GIT=1 ./aic_seed train big.txt` measures engine speed without being slowed down by disk I/O |
 | `AIC_CONVERGE_N=<N>` | override the convergence threshold (default 100) | `AIC_CONVERGE_N=1000000` disables convergence, to see which additional rules appear once it is lifted |
 | `AIC_LEGACY=1` | take the legacy inference path | for comparison, to confirm the new path has not changed the conclusions |
+| `AIC_NO_DIVERGE=1` | disable true-random divergence at saturation | required for regression runs: divergence inserts one `(random, 待验证, random)` fact per round, so `事实=N` drifts by a few. `train_all.sh` sets it |
+| `AIC_HEUR=0..7` | heuristic bitmask for backtracking queries | `AIC_HEUR=4 ./aic_seed query "X|同源|Y"` enables constraint-propagation pruning only |
+
+On the boundary of `AIC_NO_DIVERGE`: divergence **never takes part in the final verdict** (no rule has 待验证 as a premise). Turning it off changes only the fact/trace statistics and reproducibility, never the `判定不符` outcome.
 
 The correct way to read A/B results: **with the threshold disabled, the number of rules increases while the judgments remain unchanged** — this shows that convergence only moves the knowledge boundary, not the judgment. If the judgments change as well, then some case depended on a candidate that should have been converged away, and it needs to be re-examined.
 
@@ -226,6 +230,8 @@ Two rules worth not cutting corners on:
 - `MutexAutoLock guard(mtx)` unlocks automatically when it goes out of scope, so the harvester treats the last line of the function as the unlock point. Such sites are all positive pairing cases; there is no "locked but forgot to unlock" negative case.
 
 Evidence records only paths relative to the `--dir` source root. When a single file is passed without `--dir`, only the file name is recorded — never a host absolute path.
+
+**The harvester never overwrites an existing corpus.** If it scans zero source files, or extracts zero cases, and the target file already has content, it refuses to write and exits with status 2 (output goes to a `.tmp` file first and is renamed only on success). So "point it at one file to try it out" cannot wipe the whole `kernel_harvest_training.txt`. To really start over, delete the target yourself or send `-o` elsewhere.
 
 ---
 

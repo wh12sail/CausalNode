@@ -554,10 +554,17 @@ static int run_crosscheck(void)
 static int run_compress(const char *text)
 {
     char out[8192];
-    int changed = 0;
+    int changed = 0, rc;
     size_t a, c;
     if (!text) return 1;
-    if (memory_compress_log(text, out, sizeof(out), &changed) != 0) return 1;
+    rc = memory_compress_log(text, out, sizeof(out), &changed);
+    if (rc == -2) {
+        printf("[拒绝] 原文 %zu 字节，超出 %zu 字节的压缩缓冲；"
+               "截断会丢字，所以宁可失败也不落盘半截。\n",
+               strlen(text), sizeof(out) - 1);
+        return 1;
+    }
+    if (rc != 0) return 1;
     a = strlen(text); c = strlen(out);
     printf("原始(%zu字节): %s\n", a, text);
     printf("压缩(%zu字节): %s\n", c, out);
@@ -571,8 +578,16 @@ static int run_compress(const char *text)
 static int run_decompress(const char *text)
 {
     char out[8192];
+    int rc;
     if (!text) return 1;
-    if (memory_decompress_log(text, out, sizeof(out)) != 0) return 1;
+    rc = memory_decompress_log(text, out, sizeof(out));
+    if (rc == -2) {
+        printf("[拒绝] 槽文本展开后超出 %zu 字节的还原缓冲；"
+               "截断会丢字，所以宁可失败也不交付半截。\n",
+               sizeof(out) - 1);
+        return 1;
+    }
+    if (rc != 0) return 1;
     printf("槽文本  : %s\n", text);
     printf("还原文本: %s\n", out);
     return 0;

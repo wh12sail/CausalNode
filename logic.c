@@ -1121,14 +1121,21 @@ void logic_ctx_stats(const LogicCtx *c, char *out, size_t cap)
 
 /* ================= 查询 ================= */
 
+/* 去重表容量。解数超过它以后只能照实打印、不再去重，
+ * 所以 nseen（已报解的序号）与 stored（表里实际存了几条）必须分开记：
+ * 早先版本拿 nseen 当数组上界遍历，解数一过 128 就越界读表（UBSan 能当场揪出）。 */
+#define QUERY_SEEN_CAP 256
+
 typedef struct {
     LogicCtx   *c;
     LTerm      *watch[4];
     const char *name[4];
     int         n;
-    char        seen[128][256];
-    int         nseen;
+    char        seen[QUERY_SEEN_CAP][256];
+    int         nseen;      /* 已报出的解序号（含未去重的） */
+    int         stored;     /* seen 里真实写入了多少条 */
     int         dup;
+    int         spill;      /* 表满之后又来了新解：去重能力已失效 */
 } QueryCtx;
 
 static int query_sink(void *ud, const LTerm *const *vals, int n)
@@ -1147,13 +1154,19 @@ static int query_sink(void *ud, const LTerm *const *vals, int n)
         if (used >= sizeof(line)) break;
     }
 
-    for (i = 0; i < q->nseen; i++)
+    /* 只遍历真实写入过的条目：stored 才是数组上界 */
+    for (i = 0; i < q->stored; i++)
         if (strcmp(q->seen[i], line) == 0) { dup = 1; break; }
 
     /* 事实与规则结论可能重叠（同一条三元组既被外部断言过、又能被规则推出），
      * 那是同一条知识，不该当两个解报两遍。 */
     if (dup) { q->dup++; return 0; }
-    if (q->nseen < 128) snprintf(q->seen[q->nseen], 256, "%s", line);
+    if (q->stored < QUERY_SEEN_CAP) {
+        snprintf(q->seen[q->stored], 256, "%s", line);
+        q->stored++;
+    } else {
+        q->spill = 1;
+    }
     q->nseen++;
     printf("  解%d: %s\n", q->nseen, line);
     return 0;
@@ -1233,6 +1246,9 @@ int logic_query_cli(Brain *b, const char *spec, int max, unsigned heur)
         logic_ctx_stats(c, st, sizeof(st));
         /* 报去重后的条数：同一个解从多条路径得出，对使用者仍是一条知识 */
         printf("共 %d 个解；%s\n", q.nseen, st);
+        if (q.spill)
+            printf("（去重表上限 %d 条已满，此后只按原样列出，不再判重）\n",
+                   QUERY_SEEN_CAP);
     }
     logic_ctx_free(c);
     return n;
@@ -1299,10 +1315,16 @@ int logic_crosscheck(Brain *b, int verbose)
 
 /* ================= 不变量自检 ================= */
 
+/* 不变量 3 要比较"两种启发下解集是否相等"。
+ * 容量必须 >= query_set 的采样上限（64），否则第 33 条以后的解根本没进表，
+ * 比较就成了"前 32 条相同即相等"——那是把测试本身做松了，不是把引擎做对了。 */
+#define SOLSET_CAP 64
+
 typedef struct {
     LogicCtx *c;
-    char      s[32][256];
-    int       n;
+    char      s[SOLSET_CAP][256];
+    int       n;       /* 解总数（可能大于 CAP） */
+    int       spill;   /* 有解没能进表 */
 } SolSet;
 
 static int collect_sink(void *ud, const LTerm *const *vals, int n)
@@ -1320,7 +1342,8 @@ static int collect_sink(void *ud, const LTerm *const *vals, int n)
                                  "%s%s", i ? "," : "", buf);
         if (used >= sizeof(line)) break;
     }
-    if (set->n < 32) snprintf(set->s[set->n], 256, "%s", line);
+    if (set->n < SOLSET_CAP) snprintf(set->s[set->n], 256, "%s", line);
+    else set->spill = 1;
     set->n++;
     return 0;
 }
@@ -1383,7 +1406,7 @@ static int query_set(Brain *b, const char *spec, unsigned heur, SolSet *out)
     if (!goal) { logic_ctx_free(c); return -1; }
 
     n = logic_run(c, goal, watch, nw, 64, collect_sink, out);
-    qsort(out->s, (size_t)(out->n < 32 ? out->n : 32), 256, cmp_str);
+    qsort(out->s, (size_t)(out->n < SOLSET_CAP ? out->n : SOLSET_CAP), 256, cmp_str);
     if (n < 0) n = 0;
     logic_ctx_free(c);
     out->c = NULL;
@@ -1392,11 +1415,13 @@ static int query_set(Brain *b, const char *spec, unsigned heur, SolSet *out)
 
 static int same_solution_set(const SolSet *a, const SolSet *b)
 {
-    int n = a->n < 32 ? a->n : 32;
-    int m = b->n < 32 ? b->n : 32;
+    int n = a->n < SOLSET_CAP ? a->n : SOLSET_CAP;
+    int m = b->n < SOLSET_CAP ? b->n : SOLSET_CAP;
     int i;
 
     if (a->n != b->n) return 0;
+    /* 有一条解没能进表，就不能声称"解集相等"——宁可判不等，也不放过 */
+    if (a->spill || b->spill) return 0;
     for (i = 0; i < n && i < m; i++)
         if (strcmp(a->s[i], b->s[i]) != 0) return 0;
     return 1;

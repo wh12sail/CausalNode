@@ -108,8 +108,9 @@ static int is_complex_logic(const char *s)
     return 0;
 }
 
-/* 把原文里的 SLOT_OPEN 字面转义成两个连续 SLOT_OPEN */
-static void escape_open(const char *in, char *out, size_t cap)
+/* 把原文里的 SLOT_OPEN 字面转义成两个连续 SLOT_OPEN。
+ * 返回 0 成功；-1 表示 out 装不下（绝不静默截断——截断等于丢字）。 */
+static int escape_open(const char *in, char *out, size_t cap)
 {
     const char *p = in;
     size_t used = 0;
@@ -118,31 +119,38 @@ static void escape_open(const char *in, char *out, size_t cap)
         size_t seg;
         if (!q) {
             seg = strlen(p);
-            if (used + seg >= cap) seg = cap - used - 1;
+            if (used + seg + 1 > cap) return -1;
             memcpy(out + used, p, seg); out[used += seg] = '\0';
-            return;
+            return 0;
         }
         seg = (size_t)(q - p);
-        if (used + seg + 2 * SLOT_OLEN >= cap) break;
+        if (used + seg + 2 * SLOT_OLEN + 1 > cap) return -1;
         memcpy(out + used, p, seg); used += seg;
         memcpy(out + used, SLOT_OPEN, SLOT_OLEN); used += SLOT_OLEN;
         memcpy(out + used, SLOT_OPEN, SLOT_OLEN); used += SLOT_OLEN;
         p = q + SLOT_OLEN;
     }
     out[used] = '\0';
+    return 0;
 }
 
-/* 简单逻辑原样；复杂因果查 dict.txt，用「成语」槽替换原始逻辑 */
+/* 简单逻辑原样；复杂因果查 dict.txt，用「成语」槽替换原始逻辑
+ *
+ * 返回值：0 成功；-1 参数非法；-2 容量不足（原文或展开后的槽文本装不下）。
+ * -2 必须被当成错误报出去：这条流水线的全部卖点是"无损"，
+ * 悄悄截掉一段再用 0 回报成功，比直接失败坏得多。 */
 int memory_compress_log(const char *input, char *output, size_t cap, int *changed)
 {
     DictEntry dict[DICT_CAP];
     char work[8192];
+    size_t wcap = sizeof(work);
     int n, i, did = 0;
     if (!input || !output || cap == 0) return -1;
+    if (cap < wcap) wcap = cap;     /* 调用方给的缓冲更小时，以它为准 */
     if (changed) *changed = 0;
 
     /* 无论简单复杂，先转义开符，保证解压严格对称 */
-    escape_open(input, work, sizeof(work));
+    if (escape_open(input, work, wcap) != 0) return -2;
 
     if (is_complex_logic(input)) {
         n = dict_load(dict, DICT_CAP);
@@ -167,37 +175,42 @@ int memory_compress_log(const char *input, char *output, size_t cap, int *change
             }
         }
     }
+    if (strlen(work) + 1 > cap) return -2;
     snprintf(output, cap, "%s", work);
     if (changed) *changed = did;
     return 0;
 }
 
-/* 按需解压：只把「成语」槽还原，裸文本（含原文同名字面）一字不动 */
+/* 按需解压：只把「成语」槽还原，裸文本（含原文同名字面）一字不动。
+ * 同样有 -2：展开后装不下就报错，不交付半截文本。 */
 int memory_decompress_log(const char *input, char *output, size_t cap)
 {
     DictEntry dict[DICT_CAP];
     char work[8192];
+    size_t wcap = sizeof(work);
     int n = dict_load(dict, DICT_CAP);
     const char *p = input;
     size_t used = 0;
+    int over = 0;
     if (!input || !output || cap == 0) return -1;
+    if (cap < wcap) wcap = cap;
 
     while (*p) {
         const char *op = strstr(p, SLOT_OPEN);
         size_t seg;
         if (!op) {
             seg = strlen(p);
-            if (used + seg >= cap) seg = cap - used - 1;
+            if (used + seg + 1 > wcap) { over = 1; break; }
             memcpy(work + used, p, seg); used += seg;
             break;
         }
         seg = (size_t)(op - p);
-        if (used + seg >= cap) break;
+        if (used + seg + 1 > wcap) { over = 1; break; }
         memcpy(work + used, p, seg); used += seg;
 
         /* 两个连续开符 = 原文里的字面开符 */
         if (strncmp(op + SLOT_OLEN, SLOT_OPEN, SLOT_OLEN) == 0) {
-            if (used + SLOT_OLEN >= cap) break;
+            if (used + SLOT_OLEN + 1 > wcap) { over = 1; break; }
             memcpy(work + used, SLOT_OPEN, SLOT_OLEN); used += SLOT_OLEN;
             p = op + 2 * SLOT_OLEN;
             continue;
@@ -206,7 +219,7 @@ int memory_decompress_log(const char *input, char *output, size_t cap)
         {
             const char *cl = strstr(op + SLOT_OLEN, SLOT_CLOSE);
             if (!cl) {
-                if (used + SLOT_OLEN >= cap) break;
+                if (used + SLOT_OLEN + 1 > wcap) { over = 1; break; }
                 memcpy(work + used, SLOT_OPEN, SLOT_OLEN); used += SLOT_OLEN;
                 p = op + SLOT_OLEN;
                 continue;
@@ -221,18 +234,20 @@ int memory_decompress_log(const char *input, char *output, size_t cap)
                 }
                 if (found >= 0) {
                     size_t olen = dict[found].olen;
-                    if (used + olen >= cap) break;
+                    if (used + olen + 1 > wcap) { over = 1; break; }
                     memcpy(work + used, dict[found].orig, olen); used += olen;
                 } else {
                     size_t whole = (size_t)(cl - op) + SLOT_CLEN;
-                    if (used + whole >= cap) break;
+                    if (used + whole + 1 > wcap) { over = 1; break; }
                     memcpy(work + used, op, whole); used += whole;
                 }
                 p = cl + SLOT_CLEN;
             }
         }
     }
+    if (over) return -2;
     work[used] = '\0';
+    if (used + 1 > cap) return -2;
     snprintf(output, cap, "%s", work);
     return 0;
 }

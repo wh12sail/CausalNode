@@ -94,9 +94,9 @@ sh train_all.sh      # 13 套回归，约一两分钟
 | `./aic_seed explain <主体\|谓词\|客体>` | 解释"凭什么能得出这个结论" |
 | `./aic_seed report` | 让它报告自己知道什么 |
 | `./aic_seed audit <汇编.s> [卷宗目录]` | 指令级推演：寄存器记账 → 规则推演 → 判词 |
-| `./aic_seed compress <文本>` | 文言压缩：复杂因果 → 成语槽 |
-| `./aic_seed decompress <文本>` | 按需解压，还原原始因果串 |
-| `./aic_seed roundtrip <文本>` | 无损自检：压缩再解压，逐字节比对 |
+| `./aic_seed compress <文本>` | 文言压缩：复杂因果 → 成语槽（上限 8191 字节，超了报错而不是截断） |
+| `./aic_seed decompress <文本>` | 按需解压，还原原始因果串（同样 8191 字节上限） |
+| `./aic_seed roundtrip <文本>` | 无损自检：压缩再解压，逐字节比对；有偏差时退出码 2 |
 | `./aic_seed archive [clean]` | 两层归档：`.tar` 归档库 + `.xz` 压缩库 |
 | `./aic_seed query <主体\|谓词\|客体> [n] [事实…]` | 回溯查询：`X/Y/Z/W` 为变量，`*` 匿名占位，`n` 为最多解数 |
 | `./aic_seed crosscheck` | 前向链与回溯路径对拍 |

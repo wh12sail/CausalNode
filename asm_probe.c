@@ -545,6 +545,10 @@ int asm_probe_audit(Brain *b, const char *path, const char *outdir)
             if (arc)
                 fprintf(arc, "案：%s\n时：%s\n器：aic_seed audit（纯符号引擎；无权重、无梯度、无概率）\n\n",
                         base, stamp);
+            else
+                /* 归档失败不影响判定，但必须说出来：静默少一份卷宗比报错更坑 */
+                fprintf(stderr, "[审计][警告] 卷宗无法写入 %s（目录不存在或无权限），"
+                                "本次只输出到终端\n", arcpath);
         }
     }
 

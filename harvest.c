@@ -894,13 +894,39 @@ static void emit_decl(FILE *fp, const char *name, int seq, const char *type)
     if (name && name[0]) fprintf(fp, "DECL=%s#%d:%s\n", name, seq, type);
 }
 
-static void emit_training(const char *outpath, const char *indexpath)
+/* 先写临时文件，成功再改名。
+ * 原因：默认输出就是仓库里的语料本体，而"扫了 0 个文件"或"0 个案例"的
+ * 一次试跑会把它整个清空——试参数不该有权限摧毁已有产物。
+ * 返回案例条数；-1 表示拒绝写入（容量为零且目标非空）。 */
+static long file_size_of(const char *path)
 {
-    FILE *fp = fopen(outpath, "w");
-    FILE *idx = fopen(indexpath, "w");
+    FILE *fp;
+    long n = -1;
+    if (!path) return -1;
+    fp = fopen(path, "rb");
+    if (!fp) return -1;
+    if (fseek(fp, 0, SEEK_END) == 0) n = ftell(fp);
+    fclose(fp);
+    return n;
+}
+
+static int emit_training(const char *outpath, const char *indexpath)
+{
+    char out_tmp[1024], idx_tmp[1024];
+    FILE *fp;
+    FILE *idx;
     int i, case_no = 0, dirty = 0, clean = 0, paired = 0, broken = 0, freed = 0;
 
-    if (!fp) { fprintf(stderr, "[收割] 无法写入 %s\n", outpath); return; }
+    snprintf(out_tmp, sizeof(out_tmp), "%s.tmp", outpath);
+    snprintf(idx_tmp, sizeof(idx_tmp), "%s.tmp", indexpath);
+
+    fp = fopen(out_tmp, "w");
+    idx = fopen(idx_tmp, "w");
+    if (!fp) {
+        fprintf(stderr, "[收割] 无法写入 %s\n", out_tmp);
+        if (idx) fclose(idx);
+        return -1;
+    }
     if (idx) {
         fprintf(idx, "%s", evidence_license);
         fprintf(idx, "# seq\tkind\tsym\tfile\tline\tfunc\tdetail\n");
@@ -1091,6 +1117,27 @@ static void emit_training(const char *outpath, const char *indexpath)
     if (g_truncated)
         fprintf(stderr, "[收割][警告] 分配站点触达上限 %d，后续站点未收录——"
                         "本轮统计不完整，不要把它当成全量\n", MAX_ALLOC);
+
+    /* 0 案例 + 目标已有内容 = 这次扫描什么也没证明，不许拿空结果覆盖旧语料 */
+    if (case_no == 0 && file_size_of(outpath) > 0) {
+        remove(out_tmp);
+        remove(idx_tmp);
+        fprintf(stderr,
+                "[收割][拒绝] 本轮 0 个案例，而 %s 已有内容——不覆盖。\n"
+                "  确认要清空重来，请先自行删除目标文件，或用 -o 指定别的输出。\n",
+                outpath);
+        return -1;
+    }
+
+    if (rename(out_tmp, outpath) != 0) {
+        fprintf(stderr, "[收割] 无法替换 %s\n", outpath);
+        remove(out_tmp);
+        remove(idx_tmp);
+        return -1;
+    }
+    if (idx) rename(idx_tmp, indexpath);
+    else remove(idx_tmp);
+    return case_no;
 }
 
 static void usage(const char *p)
@@ -1109,6 +1156,8 @@ int main(int argc, char **argv)
     const char *idx = "evidence/harvest_index.tsv";
     int max_files = 24;
     int i;
+
+    if (argc == 1) { usage(argv[0]); return 1; }
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--dir") == 0 && i + 1 < argc) {
@@ -1136,7 +1185,12 @@ int main(int argc, char **argv)
     for (i = 0; i < dir_n; i++)
         walk(dirs[i], 0, max_files, g_files);
 
+    /* 一个源文件都没读到，就谈不上"收割"：直接报错退出，绝不写空语料 */
+    if (g_files == 0) {
+        fprintf(stderr, "[收割][错误] 没有读到任何源文件（检查 --dir 路径 / 文件后缀）\n");
+        return 2;
+    }
+
     mkdir("evidence", 0777);
-    emit_training(out, idx);
-    return 0;
+    return emit_training(out, idx) < 0 ? 2 : 0;
 }

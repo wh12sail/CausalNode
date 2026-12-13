@@ -638,6 +638,23 @@ static int guard_single_evidence(Brain *b, const int con[3])
 }
 
 /* ==================== 真随机发散 ==================== */
+
+/* 发散是"想开一点"，不是"算出来"：它往事实库里插的是 (随机物, 待验证, 随机物)，
+ * 而没有任何规则以待验证为前提，所以它推不出结论、也不参与终判。
+ * 代价是每次运行的"事实=N"会浮动几条——对探索无妨，对回归测试是致命的：
+ * 同一输入跑两遍数字不同，就没法判断改动有没有改变行为。
+ * AIC_NO_DIVERGE=1 关掉它，换取可复现。 */
+static int diverge_enabled(void)
+{
+    static int cached = -1;
+    if (cached < 0) {
+        const char *e = getenv("AIC_NO_DIVERGE");
+        /* 空串（AIC_NO_DIVERGE=）按"没设"处理，别让一个手滑的空赋值改掉行为 */
+        cached = (e && *e && strcmp(e, "0") != 0) ? 0 : 1;
+    }
+    return cached;
+}
+
 static uint32_t true_random(void)
 {
     uint32_t v = 0;
@@ -655,6 +672,7 @@ static void diverge(Brain *b)
     int s_unknown = engine_sym_find(b, "待验证");
     uint32_t r;
     int a, c, h[3];
+    if (!diverge_enabled()) return;
     if (s_unknown < 1 || b->symbol_count < 3) return;
     r = true_random();
     a = 1 + (int)(r % (uint32_t)b->symbol_count);

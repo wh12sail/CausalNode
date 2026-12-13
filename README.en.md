@@ -94,9 +94,9 @@ You need `gcc`, POSIX `sh`, and `tar` + `xz` (to restore the cold repository fro
 | `./aic_seed explain <主体\|谓词\|客体>` | Explain "why this conclusion can be drawn" |
 | `./aic_seed report` | Have it report what it knows |
 | `./aic_seed audit <汇编.s> [卷宗目录]` | Instruction-level inference: register bookkeeping → rule inference → verdict |
-| `./aic_seed compress <文本>` | Classical-Chinese compression: complex causality → idiom slots |
-| `./aic_seed decompress <文本>` | Decompress on demand, restoring the original causal chain |
-| `./aic_seed roundtrip <文本>` | Lossless self-check: compress then decompress, compare byte by byte |
+| `./aic_seed compress <text>` | Classical-Chinese compression: complex causality → idiom slots (8191-byte cap; over that it errors instead of truncating) |
+| `./aic_seed decompress <text>` | Decompress on demand, restoring the original causal chain (same 8191-byte cap) |
+| `./aic_seed roundtrip <text>` | Lossless self-check: compress then decompress, compare byte by byte; exit 2 on any drift |
 | `./aic_seed archive [clean]` | Two-tier archiving: a `.tar` archive repository + a `.xz` compressed repository |
 | `./aic_seed query <subject\|predicate\|object> [n] [facts…]` | Backward query: `X/Y/Z/W` are variables, `*` an anonymous placeholder, `n` the solution cap |
 | `./aic_seed crosscheck` | Cross-check the forward chain against the backward path |
