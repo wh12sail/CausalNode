@@ -1,83 +1,77 @@
-<!--
-CausalNode - Rule-based inference kernel
-Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
-SPDX-License-Identifier: GPL-3.0-or-later
-Version: 0.01.0
+<div align="center">
+    <img src="logo.png" alt="CausalNode Logo" width="88"/>
+</div>
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+<h1 align="center">CausalNode</h1>
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+<div align="center">
 
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+[![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](../LICENSE)
+[![Language](https://img.shields.io/badge/Written%20in-C-blue?style=flat-square)](https://github.com/wh12sail/CausalNode)
+[![Version](https://img.shields.io/badge/version-0.01.0-orange?style=flat-square)](https://github.com/wh12sail/CausalNode/releases)
+[![Regression](https://img.shields.io/badge/regression-4733%20cases%2F0%20mismatch-green?style=flat-square)](../train_all.sh)
+[![GitHub](https://img.shields.io/badge/GitHub-repo-blue?style=flat-square&logo=github)](https://github.com/wh12sail/CausalNode)
+[![Email](https://img.shields.io/badge/Email-contact-gray?style=flat-square&logo=gmail)](mailto:wh_12_sail@outlook.com)
+![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)
 
-------------------------------------------------------------------
-中文说明：本文件是 CausalNode 规则推演内核的一部分，采用 GPLv3 授权。
-上述英文声明为具有法律效力的正式文本，本段中文仅为便利阅读，
-如与英文原文存在歧义，以英文原文为准。
-------------------------------------------------------------------
--->
-
-<img src="docs/logo.png" width="96" align="right" alt="CausalNode">
-
-# CausalNode
-
-一个用 C 写的规则推演内核。**它不靠权重，靠规则**：前提成立，结论才成立；缺一条前提，它就不说话。
-
-规则是从真实源码和汇编里学来的，学到的每一条都落进自带版本管理的冷记忆库，能回溯到出处，也能用一句话讲清"凭什么这么说"。归档用文言。
-
-半成品，但它是真的在跑。
+</div>
 
 ---
 
+[English](README.en.md) | **中文** (**简体**, [繁體](README_zh_Hant.md), [文言](README_lzh.md)) | [日本語](README_ja.md) | [español](README_es.md) | [Deutsch](README_de.md) | [русский](README_ru.md) | [українська](README_uk.md)
+
+## 简介
+
+一个用 C 写的规则推演内核。**它不靠权重，靠规则**：前提成立，结论才成立；缺一条前提，它就不说话。
+
+规则是从真实源码和汇编里学来的，学到的每一条都落进自带版本管理的冷记忆库，能回溯到出处，也能用一句话讲清“凭什么这么说”。归档用文言。
+
+半成品，但它是真的在跑。
+
 ## 状态
 
-Versioning: This alpha release is versioned 0.01.0 for build-tool compatibility. The project's intended version is 0.01, in homage to the early Linux kernel versioning. 0.01.0 and 0.01 refer to the same release.
+> 版本说明：这个 alpha 版本标记为 `0.01.0` 是为了兼容构建工具；项目本意是 `0.01`，致敬早期 Linux 内核的版本号。`0.01.0` 与 `0.01` 指同一次发布。
 
 - `sh build.sh` 一条命令编译并跑通内置演示，无第三方依赖
 - **13 套回归、4733 个判定案例，全部 0 不符**，其中 4230 例来自 Linux 7.3、248 例来自 Firefox 145 的 C++ 源码；另有回溯内核 13 条不变量与前后向对拍两项自检
-- 法则库 **97 条**，锁在 `cold_repo/rules/`，每条带来源与支持度。跑训练会往上加——起点不同（冷库有无历史）学到的条数会略有差异，这是它真在学，不是固定表。
+- 法则库 **97 条**，锁在 `cold_repo/rules/`，每条带来源与支持度。跑训练会往上加——起点不同（冷库有无历史）学到的条数会略有差异，这是它真在学，不是固定表
 - 指令级审计可用：喂一段 x86-64 汇编，指出栈不平衡、callee-saved 寄存器未存就覆盖、call 点未 16 字节对齐
 
-<img src="docs/screens/01_train_all_pass.png" width="880" alt="全量回归输出">
+<div align="center">
+    <img src="screens/01_train_all_pass.png" alt="全量回归输出" width="880"/>
+</div>
 
 ## 它不是什么
 
 这一节比上面重要。
 
 - **不是大模型。** 没有权重、没有向量检索、没有概率打分。同一份输入，终判结论每次都一样（探索分支用 `/dev/urandom` 真随机，但不参与判定）。
-- **不从自然语言自学。** 规则来自人投喂的结构化案例。它不会读一篇文章然后"领悟"，那不是它现在的能力。
+- **不从自然语言自学。** 规则来自人投喂的结构化案例。它不会读一篇文章然后“领悟”，那不是它现在的能力。
 - **不是通用问答。** 只答规则库里有的；没有就明说没有，不编。
 - **没有感知层。** 不读图、不读语音、不接对话。
 
-## 它怎么工作
+## 工作原理
 
 **1. 事实是二值的。** 一条事实写成 `主体|谓词|客体`，带极性：`+1` 已知成立，`-1` 已知不成立。没记下就是不知道——不猜，也不给概率。
 
-**2. 规则是三段式。** 若干前提推出一个结论，变量用 `X/Y/Z/W` 占位，`*` 为通配。前提可以是否定的：`!X|入栈|Y` 表示"已知 X 没有入栈"，这不是"不知道"，是确知为假。
+**2. 规则是三段式。** 若干前提推出一个结论，变量用 `X/Y/Z/W` 占位，`*` 为通配。前提可以是否定的：`!X|入栈|Y` 表示“已知 X 没有入栈”，这不是“不知道”，是确知为假。
 
 **3. 类型门禁先于推理。** 每个谓词声明了参数类型，规则在装载时就做静态检查：类型不匹配的规则直接判死，不进入推理。这一层挡掉的错误比推理层多。
 
-**4. 冲突消解保护元规则。** 当两条规则指向相反结论，先看谁更具体、谁有实证；元规则（记录"该怎么推理"的规则）受保护，不允许被普通规则推翻。
+**4. 冲突消解保护元规则。** 当两条规则指向相反结论，先看谁更具体、谁有实证；元规则（记录“该怎么推理”的规则）受保护，不允许被普通规则推翻。
 
 **5. 学到的规则进冷记忆库。** `cold_repo/` 本身是一个 git 仓库：每条重大法则提交一次，错误修正打一个 `error_*` 标签。哪条规则什么时候学的、因为哪个案例、被谁推翻过，都能查。git 不接受嵌套仓库，所以整库打包成 `cold_repo.tar.xz` 随源码分发，首次运行自动解压；已经存在的冷库绝不覆盖。热记忆在进程里，冷记忆在磁盘上，重启即回载。
 
 **6. 收敛闭环防自举膨胀。** 新候选如果与既有法则**同构**，或被既有法则 **θ-包摄**（存在替换使前者前提全落在后者前提里、结论相同），就拒绝入库——派生它不增加任何信息。阈值 100 次实证，可用环境变量做 A/B。
 
-**7. 还有一条回溯路径，独立实现。** 前向链是"从事实出发，把所有能推的都推出来"；回溯求解是"给定一个目标，问它在哪些绑定下成立"。两条路径共享符号表、事实库、规则库和类型签名，但算法各写一份——独立实现才能互为对照。前向链推出的每一条结论，回溯都必须能重证一遍，否则就是其中一边错了。这条对拍是回归的一部分，不是一次性检查。
+**7. 还有一条回溯路径，独立实现。** 前向链是“从事实出发，把所有能推的都推出来”；回溯求解是“给定一个目标，问它在哪些绑定下成立”。两条路径共享符号表、事实库、规则库和类型签名，但算法各写一份——独立实现才能互为对照。前向链推出的每一条结论，回溯都必须能重证一遍，否则就是其中一边错了。这条对拍是回归的一部分，不是一次性检查。
 
 回溯内核按 `项 / 置换 / 状态 / 目标` 四层拆开：置换是不可变链（新增绑定只产生一个节点指向旧链，不复制整张表），状态是（置换链 + 约束集合），目标是从状态到惰性解序列的纯函数。出现检查固定为**立即检查**，`Not` 通过与合取不重排来保证语义。
 
 ## 快速开始
 
 ```bash
-git clone <repo> && cd <repo>
+git clone https://github.com/wh12sail/CausalNode.git && cd CausalNode
 sh build.sh          # 编译 + 跑内置演示
 sh train_all.sh      # 13 套回归，约一两分钟
 ```
@@ -91,7 +85,7 @@ sh train_all.sh      # 13 套回归，约一两分钟
 | `./aic_seed` | 内置演示：从投喂事实到规则固化，全流程 |
 | `./aic_seed train <文件>` | 从案例文件训练（`-` 表示读标准输入） |
 | `./aic_seed say <主体\|谓词\|客体> [...]` | 投喂事实，让它用自然语言讲出推理 |
-| `./aic_seed explain <主体\|谓词\|客体>` | 解释"凭什么能得出这个结论" |
+| `./aic_seed explain <主体\|谓词\|客体>` | 解释“凭什么能得出这个结论” |
 | `./aic_seed report` | 让它报告自己知道什么 |
 | `./aic_seed audit <汇编.s> [卷宗目录]` | 指令级推演：寄存器记账 → 规则推演 → 判词 |
 | `./aic_seed compress <文本>` | 文言压缩：复杂因果 → 成语槽（上限 8191 字节，超了报错而不是截断） |
@@ -102,9 +96,9 @@ sh train_all.sh      # 13 套回归，约一两分钟
 | `./aic_seed crosscheck` | 前向链与回溯路径对拍 |
 | `./aic_seed logic` | 回溯内核 13 条不变量自检 |
 
-案例格式见 `train.c` 顶部注释与 `docs/SPEC.md`，示例见 `train_cases.example.txt`。
+案例格式见 `train.c` 顶部注释与 `SPEC.md`，示例见 `train_cases.example.txt`。
 
-## 目录
+## 目录结构
 
 ```
 .
@@ -134,7 +128,7 @@ sh train_all.sh      # 13 套回归，约一两分钟
 
 写在这里，是为了让后来的人不用自己撞一遍。
 
-- **只覆盖两类"看得见"的东西**：C 源码的结构（alloc/free、lock 配对、非空检查）和 x86-64 汇编的栈与寄存器。不是静态分析器，不做跨过程分析。
+- **只覆盖两类“看得见”的东西**：C 源码的结构（alloc/free、lock 配对、非空检查）和 x86-64 汇编的栈与寄存器。不是静态分析器，不做跨过程分析。
 - **审计只认 AT&T 语法的 64 位寄存器名**，只覆盖三类缺陷（栈不平衡、callee-saved 未存即覆盖、call 点未对齐）。跨函数调用和 xmm 不跟踪。给怪写法可能漏诊——漏诊不是误判。
 - **判断全部来自规则，不是硬编码。** 删掉 `cold_repo/rules/R_ABI_*.rule`，审计器只会记账、不会判死。这是特性，也是它能被检验的原因。
 - **收敛阈值 100 是经验值。** 不是推导出来的最优解。
@@ -142,11 +136,13 @@ sh train_all.sh      # 13 套回归，约一两分钟
 
 ## 协议
 
-GPLv3，全文见 `LICENSE`。
+GPLv3，全文见 [`LICENSE`](../LICENSE)。英文声明为具有法律效力的正式文本，本中文说明仅为便利阅读；如与英文原文存在歧义，以英文原文为准。
 
-## 联系
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+
+## 联系方式
 
 - 邮箱：wh_12_sail@outlook.com
-- QQ 群：784968803
+- QQ：784968803
 
-一个人做不完，多个人可以。缺什么、哪条判错，都欢迎直接开 issue。
+一个人做不完，多个人可以。缺什么、哪条判错，都欢迎联系。

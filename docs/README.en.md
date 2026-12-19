@@ -1,32 +1,26 @@
-<!--
-CausalNode - Rule-based inference kernel
-Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
-SPDX-License-Identifier: GPL-3.0-or-later
-Version: 0.01.0
+<div align="center">
+    <img src="logo.png" alt="CausalNode Logo" width="88"/>
+</div>
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+<h1 align="center">CausalNode</h1>
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+<div align="center">
 
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+[![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](../LICENSE)
+[![Language](https://img.shields.io/badge/Written%20in-C-blue?style=flat-square)](https://github.com/wh12sail/CausalNode)
+[![Version](https://img.shields.io/badge/version-0.01.0-orange?style=flat-square)](https://github.com/wh12sail/CausalNode/releases)
+[![Regression](https://img.shields.io/badge/regression-4733%20cases%2F0%20mismatch-green?style=flat-square)](../train_all.sh)
+[![GitHub](https://img.shields.io/badge/GitHub-repo-blue?style=flat-square&logo=github)](https://github.com/wh12sail/CausalNode)
+[![Email](https://img.shields.io/badge/Email-contact-gray?style=flat-square&logo=gmail)](mailto:wh_12_sail@outlook.com)
+![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)
 
-------------------------------------------------------------------
-中文说明：本文件是 CausalNode 规则推演内核的一部分，采用 GPLv3 授权。
-上述英文声明为具有法律效力的正式文本，本段中文仅为便利阅读，
-如与英文原文存在歧义，以英文原文为准。
-------------------------------------------------------------------
--->
+</div>
 
-<img src="docs/logo.png" width="96" align="right" alt="CausalNode">
+---
 
-# CausalNode
+**English** | 中文 ([简体](README.md), [繁體](README_zh_Hant.md), [文言](README_lzh.md)) | [日本語](README_ja.md) | [español](README_es.md) | [Deutsch](README_de.md) | [русский](README_ru.md) | [українська](README_uk.md)
+
+## Introduction
 
 A rule-based inference kernel written in C. **It does not rely on weights—it relies on rules**: a conclusion holds only when its premises hold; if even one premise is missing, it says nothing.
 
@@ -34,18 +28,18 @@ Rules are learned from real source code and assembly. Every rule learned is stor
 
 A work in progress, but it genuinely runs.
 
----
-
 ## Status
 
-Versioning: This alpha release is versioned 0.01.0 for build-tool compatibility. The project's intended version is 0.01, in homage to the early Linux kernel versioning. 0.01.0 and 0.01 refer to the same release.
+> Versioning: this alpha release is versioned `0.01.0` for build-tool compatibility. The project's intended version is `0.01`, in homage to the early Linux kernel versioning. `0.01.0` and `0.01` refer to the same release.
 
 - `sh build.sh` compiles and runs the built-in demo with a single command, with no third-party dependencies
 - **13 regression suites, 4,733 decision cases, all with 0 mismatches**, of which 4,230 come from Linux 7.3 and 248 from Firefox 145 C++ source code; plus two self-checks: the backward kernel's 13 invariants and the forward/backward cross-check
-- The rule base has **97 rules**, locked in `cold_repo/rules/`, each with a source and a support count. Running training adds more—the number learned varies slightly depending on the starting point (whether the cold repository has history), which shows it is genuinely learning, not a fixed table.
+- The rule base has **97 rules**, locked in `cold_repo/rules/`, each with a source and a support count. Running training adds more—the number learned varies slightly depending on the starting point (whether the cold repository has history), which shows it is genuinely learning, not a fixed table
 - Instruction-level auditing is available: feed it a piece of x86-64 assembly and it points out stack imbalance, callee-saved registers overwritten before being saved, and call sites not aligned to 16 bytes
 
-<img src="docs/screens/01_train_all_pass.png" width="880" alt="Full regression output">
+<div align="center">
+    <img src="screens/01_train_all_pass.png" alt="Full regression output" width="880"/>
+</div>
 
 ## What It Is Not
 
@@ -77,7 +71,7 @@ The backward kernel is split into four layers: term, substitution, state, goal. 
 ## Quick Start
 
 ```bash
-git clone <repo> && cd <repo>
+git clone https://github.com/wh12sail/CausalNode.git && cd CausalNode
 sh build.sh          # compile + run the built-in demo
 sh train_all.sh      # 13 regression suites, about a minute or two
 ```
@@ -89,11 +83,11 @@ You need `gcc`, POSIX `sh`, and `tar` + `xz` (to restore the cold repository fro
 | Command | Effect |
 |---|---|
 | `./aic_seed` | Built-in demo: the full flow from feeding facts to rule solidification |
-| `./aic_seed train <文件>` | Train from a case file (`-` means read from standard input) |
-| `./aic_seed say <主体\|谓词\|客体> [...]` | Feed a fact and have it explain its reasoning in natural language |
-| `./aic_seed explain <主体\|谓词\|客体>` | Explain "why this conclusion can be drawn" |
+| `./aic_seed train <file>` | Train from a case file (`-` means read from standard input) |
+| `./aic_seed say <subject\|predicate\|object> [...]` | Feed a fact and have it explain its reasoning in natural language |
+| `./aic_seed explain <subject\|predicate\|object>` | Explain "why this conclusion can be drawn" |
 | `./aic_seed report` | Have it report what it knows |
-| `./aic_seed audit <汇编.s> [卷宗目录]` | Instruction-level inference: register bookkeeping → rule inference → verdict |
+| `./aic_seed audit <assembly.s> [dossier dir]` | Instruction-level inference: register bookkeeping → rule inference → verdict |
 | `./aic_seed compress <text>` | Classical-Chinese compression: complex causality → idiom slots (8191-byte cap; over that it errors instead of truncating) |
 | `./aic_seed decompress <text>` | Decompress on demand, restoring the original causal chain (same 8191-byte cap) |
 | `./aic_seed roundtrip <text>` | Lossless self-check: compress then decompress, compare byte by byte; exit 2 on any drift |
@@ -102,7 +96,7 @@ You need `gcc`, POSIX `sh`, and `tar` + `xz` (to restore the cold repository fro
 | `./aic_seed crosscheck` | Cross-check the forward chain against the backward path |
 | `./aic_seed logic` | Self-test of the backward kernel's 13 invariants |
 
-For the case format, see the comments at the top of `train.c` and [docs/en/SPEC.md](docs/en/SPEC.md); for examples, see `train_cases.example.txt`.
+For the case format, see the comments at the top of `train.c` and [en/SPEC.md](en/SPEC.md); for examples, see `train_cases.example.txt`.
 
 ## Directory Layout
 
@@ -142,11 +136,13 @@ Written here so that those who come later do not have to run into these themselv
 
 ## License
 
-GPLv3; see `LICENSE` for the full text.
+GPLv3; see [`LICENSE`](../LICENSE) for the full text. The English notice is the legally binding version; the Chinese summary is provided for convenience only, and the English text prevails in case of any discrepancy.
+
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
 
 ## Contact
 
 - Email: wh_12_sail@outlook.com
-- QQ group: 784968803
+- QQ: 784968803
 
-One person cannot finish this; several can. If something is missing or a judgment is wrong, feel free to open an issue directly.
+One person cannot finish this; several can. If something is missing or a judgment is wrong, feel free to get in touch.
