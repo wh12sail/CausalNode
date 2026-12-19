@@ -633,7 +633,7 @@ static void usage(const char *prog)
     printf("  %s logic                       回溯内核 13 条不变量自检\n", prog);
     printf("  %s archive [clean]             两层归档：.tar 归档库 + .xz 压缩库\n", prog);
     printf("                                （默认保留分片；加 clean 则归档后清理旧分片）\n");
-    printf("案例格式见 docs/SPEC.md 与 train.c 顶部注释；示例见 train_cases.example.txt\n");
+    printf("案例格式见 train.c 顶部注释；示例见 train_cases.example.txt\n");
 }
 
 int main(int argc, char **argv)

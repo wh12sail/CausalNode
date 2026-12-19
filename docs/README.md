@@ -1,6 +1,32 @@
+<!--
+CausalNode - Rule-based inference kernel
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+SPDX-License-Identifier: GPL-3.0-or-later
+Version: 0.01.0
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+------------------------------------------------------------------
+中文说明：本文件是 CausalNode 规则推演内核的一部分，采用 GPLv3 授权。
+上述英文声明为具有法律效力的正式文本，本段中文仅为便利阅读，
+如与英文原文存在歧义，以英文原文为准。
+------------------------------------------------------------------
+-->
+
 <div align="center">
 
-![CausalNode Logo](logo.png)
+<img src="logo.png" alt="CausalNode Logo" width="64"/>
 
 </div>
 
@@ -39,7 +65,7 @@
 
 <div align="center">
 
-![全量回归输出](screens/01_train_all_pass.png)
+<img src="screens/01_train_all_pass.png" alt="全量回归输出" width="880"/>
 
 </div>
 
@@ -121,7 +147,7 @@ sh train_all.sh      # 13 套回归，约一两分钟
 ├── cold_repo/rules/   解压后的法则库（运行期数据，不入库），每条带前提/结论/来源/支持度
 ├── samples/           四份真实汇编：一份正确，三份各带一处致命缺陷
 ├── *_training.txt     训练案例：ISA、编译、汇编、内核、Firefox C++、多语言、类型、严谨性、ABI
-├── docs/              规格、内核收割报告、指令审计卷一、截图
+├── docs/              多语言 README、Logo、截图
 ├── build.sh           一键编译 + 演示
 └── train_all.sh       全量回归
 ```

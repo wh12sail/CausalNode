@@ -1,6 +1,32 @@
+<!--
+CausalNode - Rule-based inference kernel
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+SPDX-License-Identifier: GPL-3.0-or-later
+Version: 0.01.0
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+------------------------------------------------------------------
+中文说明：本文件是 CausalNode 规则推演内核的一部分，采用 GPLv3 授权。
+上述英文声明为具有法律效力的正式文本，本段中文仅为便利阅读，
+如与英文原文存在歧义，以英文原文为准。
+------------------------------------------------------------------
+-->
+
 <div align="center">
 
-![CausalNode Logo](logo.png)
+<img src="logo.png" alt="CausalNode Logo" width="64"/>
 
 </div>
 
@@ -39,7 +65,7 @@ C で書かれたルール推論カーネルです。**重みではなくルー�
 
 <div align="center">
 
-![全量回帰の出力](screens/01_train_all_pass.png)
+<img src="screens/01_train_all_pass.png" alt="全量回帰の出力" width="880"/>
 
 </div>
 
@@ -121,7 +147,7 @@ sh train_all.sh      # 13 組の回帰テスト、所要時間は 1〜2 分ほ�
 ├── cold_repo/rules/   展開後の法則ライブラリ（実行時データ、リポジトリ管理外）、各条に前提／結論／出典／支持度
 ├── samples/           実在のアセンブリ 4 つ：1 つは正しく、3 つはそれぞれ 1 箇所の致命的な欠陥を持つ
 ├── *_training.txt     学習ケース：ISA、コンパイル、アセンブリ、カーネル、Firefox C++、多言語、型、厳密性、ABI
-├── docs/              仕様、カーネル収穫レポート、命令監査 第一巻、スクリーンショット
+├── docs/              多言語 README、ロゴ、スクリーンショット
 ├── build.sh           ワンコマンドビルド＋デモ
 └── train_all.sh       全量回帰
 ```
