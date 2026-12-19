@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@ C で書かれたルール推論カーネルです。**重みではなくルー�
 - 命令レベルの監査が可能です。x86-64 アセンブリを投入すると、スタックの不均衡、callee-saved レジスタが保存される前に上書きされること、call 点が 16 バイト境界に整列していないことを指摘します
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="全量回帰の出力" width="880"/>
+
+![全量回帰の出力](screens/01_train_all_pass.png)
+
 </div>
 
 ## これは何ではないか

@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@ A work in progress, but it genuinely runs.
 - Instruction-level auditing is available: feed it a piece of x86-64 assembly and it points out stack imbalance, callee-saved registers overwritten before being saved, and call sites not aligned to 16 bytes
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="Full regression output" width="880"/>
+
+![Full regression output](screens/01_train_all_pass.png)
+
 </div>
 
 ## What It Is Not

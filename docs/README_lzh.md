@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@
 - 指令級審計可用：饋以 x86-64 匯編，能指棧不平衡、callee-saved 暫存器未存即覆蓋、call 點未 16 位元組對齊
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="全量回歸輸出" width="880"/>
+
+![全量回歸輸出](screens/01_train_all_pass.png)
+
 </div>
 
 ## 非為何物

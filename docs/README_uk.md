@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@
 - Доступний аудит на рівні інструкцій: подаєте шматок асемблера x86-64 — він вказує на розбалансування стека, на перезапис callee-saved регістрів до їх збереження та на точки виклику, не вирівняні за 16 байтів
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="Повний вивід регресії" width="880"/>
+
+![Повний вивід регресії](screens/01_train_all_pass.png)
+
 </div>
 
 ## Чим воно не є

@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@
 - 指令级审计可用：喂一段 x86-64 汇编，指出栈不平衡、callee-saved 寄存器未存就覆盖、call 点未 16 字节对齐
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="全量回归输出" width="880"/>
+
+![全量回归输出](screens/01_train_all_pass.png)
+
 </div>
 
 ## 它不是什么

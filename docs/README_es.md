@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@ Es un trabajo en curso, pero funciona de verdad.
 - La auditoría a nivel de instrucción está disponible: alimenta un fragmento de ensamblador x86-64 y señala el desequilibrio de pila, los registros callee-saved sobrescritos antes de guardarse y los puntos de llamada sin alinear a 16 bytes
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="Salida de la regresión completa" width="880"/>
+
+![Salida de la regresión completa](screens/01_train_all_pass.png)
+
 </div>
 
 ## Lo que no es

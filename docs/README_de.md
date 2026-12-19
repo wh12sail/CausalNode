@@ -1,5 +1,7 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="64"/>
+
+![CausalNode Logo](logo.png)
+
 </div>
 
 <h1 align="center">CausalNode</h1>
@@ -36,7 +38,9 @@ Ein unfertiges Projekt — aber es läuft wirklich.
 - Instruction-Level-Auditing ist verfügbar: man gibt ein Stück x86-64-Assembly hinein, und er weist auf Stack-Ungleichgewicht, callee-saved Register, die vor dem Sichern überschrieben werden, und auf Call-Stellen hin, die nicht auf 16 Bytes ausgerichtet sind
 
 <div align="center">
-    <img src="screens/01_train_all_pass.png" alt="Vollständige Regressionsausgabe" width="880"/>
+
+![Vollständige Regressionsausgabe](screens/01_train_all_pass.png)
+
 </div>
 
 ## Was er nicht ist
