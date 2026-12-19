@@ -1,18 +1,16 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="88"/>
+    <img src="logo.png" alt="CausalNode Logo" width="64"/>
 </div>
 
 <h1 align="center">CausalNode</h1>
 
 <div align="center">
 
-[![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](../LICENSE)
-[![Language](https://img.shields.io/badge/Written%20in-C-blue?style=flat-square)](https://github.com/wh12sail/CausalNode)
-[![Version](https://img.shields.io/badge/version-0.01.0-orange?style=flat-square)](https://github.com/wh12sail/CausalNode/releases)
-[![Regression](https://img.shields.io/badge/regression-4733%20cases%2F0%20mismatch-green?style=flat-square)](../train_all.sh)
 [![GitHub](https://img.shields.io/badge/GitHub-repo-blue?style=flat-square&logo=github)](https://github.com/wh12sail/CausalNode)
+
+[![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)](https://wpa.qq.com/msgrd?v=3&uin=784968803&site=qq&menu=yes)
 [![Email](https://img.shields.io/badge/Email-contact-gray?style=flat-square&logo=gmail)](mailto:wh_12_sail@outlook.com)
-![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)
+[![Bilibili](https://img.shields.io/badge/Bilibili-wh_12_sail-gray?style=flat-square&logo=bilibili)](https://space.bilibili.com/3632301611157958)
 
 </div>
 
@@ -96,7 +94,7 @@ sh train_all.sh      # 13 套回归，约一两分钟
 | `./aic_seed crosscheck` | 前向链与回溯路径对拍 |
 | `./aic_seed logic` | 回溯内核 13 条不变量自检 |
 
-案例格式见 `train.c` 顶部注释与 `SPEC.md`，示例见 `train_cases.example.txt`。
+案例格式见 `train.c` 顶部注释，示例见 `train_cases.example.txt`。
 
 ## 目录结构
 
@@ -144,5 +142,6 @@ Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
 
 - 邮箱：wh_12_sail@outlook.com
 - QQ：784968803
+- B 站：[wh_12_sail](https://space.bilibili.com/3632301611157958)
 
 一个人做不完，多个人可以。缺什么、哪条判错，都欢迎联系。

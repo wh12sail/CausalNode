@@ -1,18 +1,16 @@
 <div align="center">
-    <img src="logo.png" alt="CausalNode Logo" width="88"/>
+    <img src="logo.png" alt="CausalNode Logo" width="64"/>
 </div>
 
 <h1 align="center">CausalNode</h1>
 
 <div align="center">
 
-[![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](../LICENSE)
-[![Language](https://img.shields.io/badge/Written%20in-C-blue?style=flat-square)](https://github.com/wh12sail/CausalNode)
-[![Version](https://img.shields.io/badge/version-0.01.0-orange?style=flat-square)](https://github.com/wh12sail/CausalNode/releases)
-[![Regression](https://img.shields.io/badge/regression-4733%20cases%2F0%20mismatch-green?style=flat-square)](../train_all.sh)
 [![GitHub](https://img.shields.io/badge/GitHub-repo-blue?style=flat-square&logo=github)](https://github.com/wh12sail/CausalNode)
+
+[![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)](https://wpa.qq.com/msgrd?v=3&uin=784968803&site=qq&menu=yes)
 [![Email](https://img.shields.io/badge/Email-contact-gray?style=flat-square&logo=gmail)](mailto:wh_12_sail@outlook.com)
-![QQ](https://img.shields.io/badge/QQ-784968803-gray?style=flat-square&logo=qq)
+[![Bilibili](https://img.shields.io/badge/Bilibili-wh_12_sail-gray?style=flat-square&logo=bilibili)](https://space.bilibili.com/3632301611157958)
 
 </div>
 
@@ -96,7 +94,7 @@ You need `gcc`, POSIX `sh`, and `tar` + `xz` (to restore the cold repository fro
 | `./aic_seed crosscheck` | Cross-check the forward chain against the backward path |
 | `./aic_seed logic` | Self-test of the backward kernel's 13 invariants |
 
-For the case format, see the comments at the top of `train.c` and [en/SPEC.md](en/SPEC.md); for examples, see `train_cases.example.txt`.
+For the case format, see the comments at the top of `train.c`; for examples, see `train_cases.example.txt`.
 
 ## Directory Layout
 
@@ -144,5 +142,6 @@ Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
 
 - Email: wh_12_sail@outlook.com
 - QQ: 784968803
+- Bilibili: [wh_12_sail](https://space.bilibili.com/3632301611157958)
 
 One person cannot finish this; several can. If something is missing or a judgment is wrong, feel free to get in touch.
