@@ -45,6 +45,8 @@ sh scripts/stop.sh          # 关闭
 
 `say` / `explain` / `report` / `query` / `audit` / `compress` / `decompress` / `roundtrip` / `crosscheck` / `logic` / `archive`。
 
+各命令的输入字段与 `./aic_seed` 命令行参数一一对应：`say` 支持多行三元组（1–32 条），`query` 支持目标、最多解数、多条本次前提，`audit` 支持汇编文件与可选卷宗目录（目录需已存在，留空则用内核默认 `cold_repo/asm_cases`），`archive` 可选 `clean`。`train` 与无参演示未开放给网页：`train` 会向 `cold_repo` 提交新规则并打错误标签，属于会改写仓库的操作，需要时请直接在终端运行 `./aic_seed train <案例文件>`。
+
 后端把表单参数做白名单校验后转成 `argv`，以 `cwd=仓库根目录` 执行 `./aic_seed <cmd> ...`，逐行把 stdout/stderr 通过 SSE 推给前端，末尾给出真实退出码。
 
 ## API（`backend/server.c`，纯 C）

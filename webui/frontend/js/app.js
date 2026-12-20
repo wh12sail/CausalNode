@@ -32,7 +32,8 @@
     ]},
     { name: '审计', items: [
       { id: 'audit', label: 'x86-64 汇编审计', fields: [
-        { key: 'file', label: '汇编文件（仓库内相对路径）', type: 'text', placeholder: 'samples/ok_accum.s' }
+        { key: 'file', label: '汇编文件（仓库内相对路径）', type: 'text', placeholder: 'samples/ok_accum.s' },
+        { key: 'outdir', label: '卷宗目录（仓库内，可留空；目录需已存在）', type: 'text', placeholder: 'cold_repo/asm_cases' }
       ]}
     ]},
     { name: '文言', items: [
@@ -140,8 +141,11 @@
         });
         return args;
       }
-      case 'audit':
-        return [values.file || ''];
+      case 'audit': {
+        var auditArgs = [values.file || ''];
+        if (values.outdir) auditArgs.push(values.outdir);
+        return auditArgs;
+      }
       case 'compress': case 'decompress': case 'roundtrip':
         return [values.text || ''];
       case 'archive':
