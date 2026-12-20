@@ -1,0 +1,69 @@
+/* ============================================================
+   CausalNode WebUI · Firefox 外壳样式模板
+   由 scripts/start.sh 复制到 .runtime/firefox-profile/chrome/userChrome.css
+   只隐藏浏览器自身的标签栏、菜单栏、地址栏、书签栏与标题栏，
+   保留网页内容区，让它看起来像一个原生桌面软件。
+
+   注意：这里必须用 visibility: collapse 而不是 display: none。
+   在 Firefox 140 ESR 上对 #nav-bar 使用 display: none 会让页面
+   停止加载（窗口变成一整块深色空白），collapse 则一切正常。
+   ============================================================ */
+@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+
+/* 1. 隐藏标签栏 / 菜单栏 / 地址栏 / 书签工具栏 */
+#TabsToolbar,
+#toolbar-menubar,
+#nav-bar,
+#PersonalToolbar {
+  visibility: collapse !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* 2. 顶部工具栏容器不再占任何高度，也不留分隔线 */
+#navigator-toolbox {
+  min-height: 0 !important;
+  max-height: 0 !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background: #f5f6f8 !important;
+}
+
+/* 3. 页面区域铺满窗口，背景色与网页一致，避免加载时闪白/闪黑 */
+#browser,
+#appcontent,
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels,
+#tabbrowser-tabpanels > .browserContainer,
+browser[type="content-primary"] {
+  background-color: #f7f3f3 !important;
+}
+
+/* 4. 去掉“打开上次的标签页 / 恢复会话”之类的提示条 */
+#notifications-toolbar,
+#notification-popup-box,
+.browser-notificationbox {
+  visibility: collapse !important;
+  min-height: 0 !important;
+}
+
+/* 5. 侧栏残留的边框一律清理 */
+#sidebar-box,
+#sidebar-splitter {
+  visibility: collapse !important;
+}
+
+/* 6. 连 Firefox 自带的标题栏一起收起：系统窗口管理器就不再画标题栏，
+      整个窗口变成无边框，只显示我们的网页，像原生桌面应用。
+      （配合 user.js 里的 browser.tabs.inTitlebar = 1 才生效） */
+#titlebar {
+  visibility: collapse !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+}

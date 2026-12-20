@@ -36,3 +36,11 @@ data/*.tar.xz
 # 因此以 cold_repo.tar.xz 作为普通文件随源码分发。
 # 压缩包在首次运行时由 main.c 的门禁就地解压；解压出的目录是运行期数据，不入库。
 cold_repo/
+
+# webui 运行期数据：pid、日志、Firefox 临时 profile、编译产物
+webui/.run/
+webui/.runtime/
+webui/logs/
+webui/shell/windowctl
+__pycache__/
+*.pyc

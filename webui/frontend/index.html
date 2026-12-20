@@ -1,0 +1,131 @@
+<!doctype html>
+<!--
+CausalNode WebUI - 规则推演控制台
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+SPDX-License-Identifier: GPL-3.0-or-later
+本文件采用 GPLv3 授权，详见仓库 LICENSE。
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CausalNode · 规则推演控制台</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <!-- ============ 自绘标题栏（系统边框由 X11 助手去掉） ============ -->
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-main" data-window-drag>
+      <img src="assets/logo.png" alt="" class="titlebar-logo">
+      <span class="titlebar-title">CausalNode</span>
+      <span class="titlebar-sub">规则推演控制台</span>
+    </div>
+    <div class="titlebar-actions">
+      <button class="win-btn" data-win="minimize" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+      <button class="win-btn" data-win="maximize" title="最大化 / 还原" aria-label="最大化">
+        <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+      </button>
+      <button class="win-btn is-close" data-win="close" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ 三栏控制台 ============ -->
+  <div class="console">
+
+    <!-- 左：命令面板 -->
+    <aside class="command-panel">
+      <div class="panel-head">
+        <span>命令</span>
+        <span class="panel-head-note">./aic_seed</span>
+      </div>
+      <div class="command-groups" id="commandGroups"></div>
+      <div class="history-block">
+        <div class="history-title">最近执行</div>
+        <div class="history-list" id="historyList"><span class="history-empty">尚无记录</span></div>
+      </div>
+    </aside>
+
+    <!-- 中：工作区 -->
+    <main class="workspace" id="workspace">
+
+      <section class="welcome" id="welcome">
+        <img src="assets/logo.png" alt="" class="welcome-logo">
+        <h1>嗨，我是 CausalNode</h1>
+        <p>规则推演内核。事实成立，结论才成立；缺一条前提，我不说话。</p>
+        <div class="welcome-facts">
+          <span>二值事实</span><span>类型门禁</span><span>冷记忆溯源</span><span>前向 / 回溯对拍</span>
+        </div>
+      </section>
+
+      <section class="feed-card">
+        <div class="card-head">
+          <strong>事实投喂</strong>
+          <span>主体|谓词|客体　·　! 前缀表示该事实判为假</span>
+        </div>
+        <textarea id="factInput" rows="2" spellcheck="false"
+          placeholder="文件A|哈希一致|文件B"></textarea>
+        <div class="card-actions">
+          <button class="btn primary" id="feedBtn">投喂并推理 <code>say</code></button>
+          <button class="btn ghost" id="factClearBtn">清空</button>
+        </div>
+      </section>
+
+      <section class="param-card" id="paramCard" hidden>
+        <div class="card-head">
+          <strong id="paramTitle">命令参数</strong>
+          <span id="paramHint"></span>
+        </div>
+        <div class="param-fields" id="paramFields"></div>
+        <div class="card-actions">
+          <button class="btn primary" id="runBtn">执行</button>
+          <button class="btn ghost" id="cancelBtn" hidden>停止</button>
+        </div>
+      </section>
+
+      <section class="result-card" id="resultCard" hidden>
+        <div class="card-head">
+          <strong>内核输出</strong>
+          <span id="resultMeta"></span>
+        </div>
+        <div class="result-view" id="resultView"></div>
+      </section>
+
+    </main>
+
+    <!-- 右：知识侧栏 -->
+    <aside class="knowledge-panel">
+      <div class="panel-head">
+        <span>规则库 / 冷记忆</span>
+        <span class="panel-head-note" id="rulesCount">—</span>
+      </div>
+      <input class="rule-filter" id="ruleFilter" type="search" placeholder="搜索规则、谓词或来源" spellcheck="false">
+      <div class="rule-list" id="ruleList"><span class="rule-empty">正在读取冷记忆…</span></div>
+      <div class="knowledge-foot"><span id="kernelState">读取内核状态…</span></div>
+    </aside>
+
+  </div>
+
+  <!-- 八向缩放手柄：只覆盖窗口边缘，不拦截内容区 -->
+  <div class="resize-handle n" data-resize="1"></div>
+  <div class="resize-handle ne" data-resize="2"></div>
+  <div class="resize-handle e" data-resize="3"></div>
+  <div class="resize-handle se" data-resize="4"></div>
+  <div class="resize-handle s" data-resize="5"></div>
+  <div class="resize-handle sw" data-resize="6"></div>
+  <div class="resize-handle w" data-resize="7"></div>
+  <div class="resize-handle nw" data-resize="8"></div>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
