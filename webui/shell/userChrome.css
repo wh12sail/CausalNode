@@ -59,9 +59,9 @@ browser[type="content-primary"] {
   visibility: collapse !important;
 }
 
-/* 6. 连 Firefox 自带的标题栏一起收起：系统窗口管理器就不再画标题栏，
-      整个窗口变成无边框，只显示我们的网页，像原生桌面应用。
-      （配合 user.js 里的 browser.tabs.inTitlebar = 1 才生效） */
+/* 6. 若仍存在 Firefox 自带标题栏节点则收起。
+      user.js 中 browser.tabs.inTitlebar=0 已关闭 CSD 及其阴影边距，
+      系统标题栏由 windowctl 的 Motif hint 去掉，页面铺满窗口。 */
 #titlebar {
   visibility: collapse !important;
   min-height: 0 !important;

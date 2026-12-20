@@ -18,9 +18,21 @@
 #include <string.h>
 #include <unistd.h>
 #include <math.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <sys/types.h>
 
 static Display *dpy = NULL;
 static Window root = 0;
+
+/* 窗口被关闭/销毁时（例如 watch 进程中目标窗口消失）忽略 X 异步错误，
+   避免默认错误处理器把守护进程直接杀掉并在日志里刷 BadDrawable。 */
+static int ignore_x_error(Display *d, XErrorEvent *e)
+{
+    (void)d;
+    (void)e;
+    return 0;
+}
 
 static void xconnect(void)
 {
@@ -30,6 +42,7 @@ static void xconnect(void)
         fprintf(stderr, "windowctl: cannot open display\n");
         exit(2);
     }
+    XSetErrorHandler(ignore_x_error);
     root = DefaultRootWindow(dpy);
 }
 
@@ -145,40 +158,113 @@ static void shape_one(Window w, int radius)
     XFreePixmap(dpy, pm);
 }
 
-/* Xfwm4 会把 Firefox 客户窗口包进一个 frame 窗口；真正画边框的是 frame。
-   客户窗口与 frame 都要设置形状，圆角才会在桌面上真实透出来。 */
+/* Xfwm4 会把 Firefox 客户窗口包进 frame 窗口（有时不止一层）；真正画边框的是
+   这些父窗口。客户窗口与全部父窗口都要设置同一圆角遮罩，四角才会真实透出桌面。 */
 static void apply_shape(Window w, int radius)
 {
-    Window tree_root, parent;
-    Window *kids = NULL;
-    unsigned int n = 0;
-
     shape_one(w, radius);
-    if (XQueryTree(dpy, w, &tree_root, &parent, &kids, &n)) {
-        if (parent && parent != root && parent != tree_root)
-            shape_one(parent, radius);
+    Window cur = w;
+    for (int depth = 0; depth < 4; depth++) {
+        Window rr, parent, *kids = NULL;
+        unsigned int n = 0;
+        if (!XQueryTree(dpy, cur, &rr, &parent, &kids, &n)) break;
         if (kids) XFree(kids);
+        if (!parent || parent == root || parent == rr) break;
+        shape_one(parent, radius);
+        cur = parent;
     }
     XFlush(dpy);
 }
 
-/* 通知窗口管理器接管拖动/缩放，行为与点击原生标题栏一致 */
-static void send_moveresize(Window w, int x, int y, int direction)
+/* 说明：不依赖窗口管理器响应 _NET_WM_MOVERESIZE。网页在 mousedown 里发请求时，
+   Firefox 自己已经持有该按键的隐式指针抓取，Xfwm4 再去 XGrabPointer 会失败而
+   放弃移动。这里改由子进程用 XQueryPointer 轮询指针位置与左键状态（不抓取、
+   不干扰页面），直接把新的位置/尺寸写到窗口上；父进程立刻返回，不阻塞 HTTP。 */
+static void gesture_begin(Window w, int mode, int dir, int start_x, int start_y)
 {
-    XClientMessageEvent ev;
-    memset(&ev, 0, sizeof(ev));
-    ev.type = ClientMessage;
-    ev.window = w;
-    ev.message_type = XInternAtom(dpy, "_NET_WM_MOVERESIZE", False);
-    ev.format = 32;
-    ev.data.l[0] = x;
-    ev.data.l[1] = y;
-    ev.data.l[2] = direction; /* 0=移动，1..8=八个方向的缩放 */
-    ev.data.l[3] = 1;         /* 鼠标左键 */
-    ev.data.l[4] = 0;
-    XSendEvent(dpy, root, False,
-               SubstructureRedirectMask | SubstructureNotifyMask, (XEvent *)&ev);
-    XFlush(dpy);
+    pid_t pid = fork();
+    if (pid != 0) return; /* 父进程（或 fork 失败）都直接结束 */
+
+    setsid();
+    /* 脱离后端的输出管道，避免后端读取端一直被占用 */
+    int devnull = open("/dev/null", O_RDWR);
+    if (devnull >= 0) {
+        dup2(devnull, STDIN_FILENO);
+        dup2(devnull, STDOUT_FILENO);
+        dup2(devnull, STDERR_FILENO);
+        if (devnull > STDERR_FILENO) close(devnull);
+    }
+
+    Window child = 0;
+    int wx = 0, wy = 0;
+    if (!XTranslateCoordinates(dpy, w, root, 0, 0, &wx, &wy, &child))
+        _exit(1);
+
+    unsigned int iw = 0, ih = 0, bb = 0, depth = 0;
+    {
+        int gx = 0, gy = 0;
+        Window gr = 0;
+        if (!XGetGeometry(dpy, w, &gr, &gx, &gy, &iw, &ih, &bb, &depth))
+            _exit(1);
+    }
+
+    const int MIN_W = 520, MIN_H = 360;
+    int last_x = -999999, last_y = -999999;
+    int last_w = -1, last_h = -1;
+    int idle = 0;
+    for (int tick = 0; tick < 18000; tick++) { /* 最长约 2.5 分钟，防遗留进程 */
+        Window qroot = 0, qchild = 0;
+        int rx = 0, ry = 0, qx = 0, qy = 0;
+        unsigned int mask = 0;
+        if (!XQueryPointer(dpy, root, &qroot, &qchild, &rx, &ry, &qx, &qy, &mask))
+            break;
+        if ((mask & Button1Mask) == 0) {
+            /* 按键可能在请求到达前就已松开；短暂容忍后结束 */
+            if (++idle >= 4) break;
+            usleep(8000);
+            continue;
+        }
+        idle = 0;
+
+        int dx = rx - start_x;
+        int dy = ry - start_y;
+
+        if (mode == 0) { /* move */
+            int nx = wx + dx, ny = wy + dy;
+            if (nx != last_x || ny != last_y) {
+                XMoveWindow(dpy, w, nx, ny);
+                XFlush(dpy);
+                last_x = nx;
+                last_y = ny;
+            }
+        } else { /* resize：0 左上 1 上 2 右上 3 右 4 右下 5 下 6 左下 7 左 */
+            int nx = wx, ny = wy;
+            int nw = (int)iw, nh = (int)ih;
+            if (dir == 0 || dir == 6 || dir == 7) { nx = wx + dx; nw = (int)iw - dx; }
+            if (dir == 2 || dir == 3 || dir == 4) { nw = (int)iw + dx; }
+            if (dir == 0 || dir == 1 || dir == 2) { ny = wy + dy; nh = (int)ih - dy; }
+            if (dir == 4 || dir == 5 || dir == 6) { nh = (int)ih + dy; }
+            if (nw < MIN_W) {
+                if (dir == 0 || dir == 6 || dir == 7) nx = wx + (int)iw - MIN_W;
+                nw = MIN_W;
+            }
+            if (nh < MIN_H) {
+                if (dir == 0 || dir == 1 || dir == 2) ny = wy + (int)ih - MIN_H;
+                nh = MIN_H;
+            }
+            if (nx != last_x || ny != last_y || nw != last_w || nh != last_h) {
+                XMoveResizeWindow(dpy, w, nx, ny, (unsigned int)nw, (unsigned int)nh);
+                XFlush(dpy);
+                last_x = nx;
+                last_y = ny;
+                last_w = nw;
+                last_h = nh;
+            }
+        }
+        usleep(8000); /* 约 8ms 轮询一次，拖动/缩放跟手 */
+    }
+    XCloseDisplay(dpy);
+    _exit(0);
 }
 
 static void toggle_maximize(Window w)
@@ -245,8 +331,8 @@ static void usage(void)
         "usage: windowctl <command> <title-substring> [args]\n"
         "  init      <title> <radius>              去边框并应用圆角\n"
         "  watch     <title> <radius>              持续监听尺寸变化并重绘圆角\n"
-        "  move      <title> <root-x> <root-y>     开始拖动窗口\n"
-        "  resize    <title> <dir> <root-x> <root-y>  开始缩放（dir 1..8）\n"
+        "  move      <title> <root-x> <root-y>     开始拖动窗口（按住左键移动，松开结束）\n"
+        "  resize    <title> <dir> <root-x> <root-y>  开始缩放（0=左上 1=上 2=右上 3=右 4=右下 5=下 6=左下 7=左）\n"
         "  minimize  <title>\n"
         "  maximize  <title>                        切换最大化\n"
         "  close     <title>                        优雅关闭\n"
@@ -259,7 +345,7 @@ int main(int argc, char **argv)
     const char *cmd = argv[1];
     const char *title = argv[2];
     Window w;
-    int radius = 14;
+    int radius = 20;
 
     xconnect();
     w = find_window(title);
@@ -267,21 +353,36 @@ int main(int argc, char **argv)
     if (strcmp(cmd, "init") == 0 || strcmp(cmd, "watch") == 0) {
         if (argc >= 4) radius = atoi(argv[3]);
         undecorate(w);
-        apply_shape(w, radius);
+        /* Xfwm4 异步处理 Motif hint：去掉装饰后可能重置 frame 形状，
+           所以连续补几次圆角遮罩，覆盖 WM 处理窗口重配置的时序。 */
+        for (int i = 0; i < 4; i++) {
+            apply_shape(w, radius);
+            usleep(80000);
+        }
         if (strcmp(cmd, "watch") == 0) {
             /* Xfwm4 在重新配置窗口时会重置 frame 的 shape，事件监听容易漏掉；
-               轮询尺寸变化并重新应用，圆角才不会在缩放后变回方角。 */
+               轮询尺寸/父窗口变化，并定期重刷四角圆角遮罩，防止缩放后变回方角。 */
             int last_w = -1, last_h = -1;
+            Window last_parent = 0;
+            unsigned int tick = 0;
             for (;;) {
-                Window rr;
+                Window rr, parent = 0, *kids = NULL;
                 int gx, gy;
-                unsigned int ww, hh, bb, depth;
+                unsigned int ww, hh, bb, depth, nk = 0;
                 if (!XGetGeometry(dpy, w, &rr, &gx, &gy, &ww, &hh, &bb, &depth))
                     break;
-                if ((int)ww != last_w || (int)hh != last_h) {
+                if (XQueryTree(dpy, w, &rr, &parent, &kids, &nk)) {
+                    if (kids) XFree(kids);
+                }
+                int changed = ((int)ww != last_w || (int)hh != last_h ||
+                               parent != last_parent);
+                if (changed) {
+                    undecorate(w);
+                    apply_shape(w, radius);
                     last_w = (int)ww;
                     last_h = (int)hh;
-                    undecorate(w);
+                    last_parent = parent;
+                } else if ((++tick % 5) == 0) {
                     apply_shape(w, radius);
                 }
                 usleep(200000);
@@ -290,11 +391,12 @@ int main(int argc, char **argv)
         return 0;
     }
     if (strcmp(cmd, "move") == 0 && argc >= 5) {
-        send_moveresize(w, atoi(argv[3]), atoi(argv[4]), 0);
+        gesture_begin(w, 0, 8, atoi(argv[3]), atoi(argv[4]));
         return 0;
     }
     if (strcmp(cmd, "resize") == 0 && argc >= 6) {
-        send_moveresize(w, atoi(argv[4]), atoi(argv[5]), atoi(argv[3]));
+        /* argv: resize <title> <dir> <root-x> <root-y> */
+        gesture_begin(w, 1, atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
         return 0;
     }
     if (strcmp(cmd, "minimize") == 0) {

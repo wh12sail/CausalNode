@@ -3,7 +3,7 @@
 # CausalNode WebUI —— 安装桌面图标（桌面 + 应用菜单）
 # ============================================================
 set -u
-APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ICON_PNG="$APP_DIR/frontend/assets/logo.png"
 ICON="$ICON_PNG"
 

@@ -3,14 +3,18 @@
 # CausalNode WebUI —— 查看运行状态
 # ============================================================
 set -u
-APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$APP_DIR" || exit 1
 
 if [ -f config.env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . ./config.env
-  set +a
+  # 已存在的环境变量优先，其余取 config.env（与 start.sh 一致，纯 POSIX 写法）
+  while IFS='=' read -r _k _v; do
+    case "$_k" in ''|\#*) continue ;; esac
+    case "$_k" in *[!A-Za-z0-9_]*|[0-9]*) continue ;; esac
+    eval "_isset=\${$_k+x}"
+    [ -z "$_isset" ] && export "$_k=$_v"
+  done < config.env
+  unset _k _v _isset
 fi
 WEB_PORT="${WEB_PORT:-10010}"
 API_PORT="${API_PORT:-10011}"

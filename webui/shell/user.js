@@ -18,9 +18,11 @@ user_pref("browser.startup.homepage_override.buildID", "ignore");
 user_pref("browser.sessionstore.resume_from_crash", false);
 user_pref("browser.sessionstore.resume_session_once", false);
 user_pref("browser.tabs.warnOnClose", false);
-// 1 = 使用 Firefox 自带（客户端）标题栏，再由 userChrome.css 把 #titlebar 收起，
-// 这样系统窗口管理器就不再画标题栏，整个窗口无边框，看起来像原生软件。
-user_pref("browser.tabs.inTitlebar", 1);
+// 0 = 不使用 Firefox 客户端标题栏（CSD）。
+// CSD 会在 X 窗口四周留出约 24px/22px 的阴影边距，网页内容贴不满窗口，
+// 还会挡住 X Shape 的真实圆角。系统标题栏由 windowctl 的 Motif hint 去掉，
+// 页面即可铺满整个窗口，四角由 X Shape 直接裁出圆角。
+user_pref("browser.tabs.inTitlebar", 0);
 user_pref("browser.newtabpage.enabled", false);
 user_pref("browser.uitour.enabled", false);
 user_pref("browser.fullscreen.autohide", true);

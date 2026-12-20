@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # CausalNode WebUI · 规则推演控制台
 
 本地控制台，不是聊天机器人。所有输出都来自本机 `./aic_seed`，后端不生成任何文本、不使用演示模板、不接大模型。
+**前端、后端与窗口助手全部为 C 程序，不需要 Python 或 Node 环境。**
 
 ## 启动
 
@@ -14,7 +15,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 cd /home/kali/Desktop/1234/Wh_12
 sh build.sh                 # 若 aic_seed 尚未编译
 cd webui
-sh scripts/start.sh         # 启动前后端并打开 Firefox 无边框窗口
+sh scripts/start.sh         # 编译 C 服务并启动前后端 + 打开 Firefox 无边框窗口
 sh scripts/status.sh        # 查看状态
 sh scripts/stop.sh          # 关闭
 ```
@@ -22,6 +23,8 @@ sh scripts/stop.sh          # 关闭
 - 前端页面：`http://127.0.0.1:10010`
 - 后端 API：`http://127.0.0.1:10011`
 - 默认只绑定 `127.0.0.1`
+- 依赖：`gcc`、`libc`、`pthread`（glibc 自带）；无边框窗口额外需要 `libX11-dev`、`libXext-dev`、`xdotool`、Firefox 与 X11 窗口管理器。
+- `sh scripts/build.sh` 会编译 `backend/server`、`frontend/server`、`shell/windowctl`；`start.sh` 会自动调用它。
 
 ## 界面
 
@@ -36,7 +39,7 @@ sh scripts/stop.sh          # 关闭
 
 后端把表单参数做白名单校验后转成 `argv`，以 `cwd=仓库根目录` 执行 `./aic_seed <cmd> ...`，逐行把 stdout/stderr 通过 SSE 推给前端，末尾给出真实退出码。
 
-## API
+## API（`backend/server.c`，纯 C）
 
 | 接口 | 作用 |
 |---|---|
@@ -49,7 +52,27 @@ sh scripts/stop.sh          # 关闭
 
 ## 窗口外壳
 
-Firefox 140 ESR + Xfwm4（X11）。`shell/windowctl.c` 用 Motif hints 去掉系统装饰，用 X Shape 对 client 与 frame 应用真实圆角（不靠网页矩形裁剪），用 EWMH 处理拖动 / 缩放 / 最小化 / 最大化 / 关闭。`shell/userChrome.css` 用 `visibility: collapse` 隐藏 Firefox 自身 chrome —— 注意不能用 `display: none`，否则该版本 Firefox 会停止加载页面。
+Firefox 140 ESR + Xfwm4（X11）。`shell/windowctl.c` 用 Motif hints 去掉系统装饰，用 X Shape 对 client 与 frame 应用真实圆角（默认半径 20px，可在 `config.env` 的 `WINDOW_RADIUS` 调整；不是网页矩形裁剪）。
+
+- **拖动 / 缩放**：`windowctl move|resize` 派生独立子进程，用 `XQueryPointer` 轮询指针位置与左键状态，直接写 `XMoveWindow` / `XMoveResizeWindow`。不依赖窗口管理器是否响应 `_NET_WM_MOVERESIZE`（Firefox 页面 mousedown 已持有隐式指针抓取，WM 再抓会失败），也不抢页面输入。
+- **最小化 / 最大化 / 关闭**：`XIconifyWindow`、EWMH `_NET_WM_STATE` 切换、`WM_DELETE_WINDOW`。
+- **圆角维持**：`windowctl watch` 监视尺寸/父窗口变化并周期重刷遮罩；最大化或缩放后四角仍为圆角。
+- **Firefox 侧**：`user.js` 中 `browser.tabs.inTitlebar=0`，避免客户端标题栏在窗口四周留阴影边距挡住 X Shape 圆角；`userChrome.css` 用 `visibility: collapse` 隐藏 Firefox 自身 chrome —— 不能用 `display: none`，否则该版本 Firefox 会停止加载页面。
+- 脚本均可由 POSIX `sh`（dash）直接执行。
+
+## 目录
+
+```
+webui/
+├── backend/server.c      后端 API 服务（C：socket + pthread + fork/exec aic_seed + SSE）
+├── frontend/server.c     前端静态文件服务（C）
+├── frontend/             页面、样式、脚本、Logo
+├── shell/windowctl.c     去系统边框 / X Shape 圆角 / EWMH 窗口控制（C）
+├── shell/user.js         Firefox 独立配置模板
+├── shell/userChrome.css  Firefox chrome 隐藏样式模板
+├── scripts/              build.sh / start.sh / stop.sh / status.sh / install-desktop.sh
+└── config.env            端口、窗口尺寸、圆角半径
+```
 
 ## 协议
 

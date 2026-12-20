@@ -6,7 +6,7 @@
 #   sh scripts/stop.sh --servers  # 只停止前后端，保留窗口
 # ============================================================
 set -u
-APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 RUNTIME_DIR="$APP_DIR/.run"
 PROFILE_DIR="$APP_DIR/.runtime/firefox-profile"
 MODE="${1:-all}"
@@ -17,6 +17,7 @@ stop_by_pidfile() {
     local pid
     pid="$(cat "$pidfile" 2>/dev/null || true)"
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      # 后端在收到 SIGTERM 时会一并终止运行中的 aic_seed 子进程
       kill "$pid" 2>/dev/null || true
       sleep 0.2
       kill -9 "$pid" 2>/dev/null || true
@@ -35,8 +36,8 @@ stop_by_pattern() {
 
 stop_by_pidfile "backend"
 stop_by_pidfile "frontend"
-stop_by_pattern "后端 API" "$APP_DIR/backend/server.py"
-stop_by_pattern "前端静态服务" "$APP_DIR/frontend/server.py"
+stop_by_pattern "后端 API（C）" "$APP_DIR/backend/server"
+stop_by_pattern "前端静态服务（C）" "$APP_DIR/frontend/server"
 
 if [ "$MODE" != "--servers" ]; then
   # 先停形状守望进程，再关 Firefox，避免窗口消失时残留监听
