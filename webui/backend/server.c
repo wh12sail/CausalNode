@@ -1416,7 +1416,7 @@ static void handle_get(Req *r, const char *path)
         int ok = is_regular_file(PATH_AIC) && access(PATH_AIC, X_OK) == 0;
         Buf b;
         binit(&b);
-        badds(&b, "{\"ok\":true,\"mode\":\"cli\",\"aic_seed\":");
+        badds(&b, "{\"ok\":true,\"service\":\"causalnode-webui-c\",\"mode\":\"cli\",\"aic_seed\":");
         badds(&b, ok ? "true" : "false");
         badds(&b, ",\"repo\":");
         bjson_c(&b, PATH_REPO);

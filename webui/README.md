@@ -26,6 +26,14 @@ sh scripts/stop.sh          # 关闭
 - 依赖：`gcc`、`libc`、`pthread`（glibc 自带）；无边框窗口额外需要 `libX11-dev`、`libXext-dev`、`xdotool`、Firefox 与 X11 窗口管理器。
 - `sh scripts/build.sh` 会编译 `backend/server`、`frontend/server`、`shell/windowctl`；`start.sh` 会自动调用它。
 
+### 窗口按钮点了没反应？
+
+通常是旧版本服务仍占着默认端口（10010/10011）。旧版演示后端的 `/api/health` 是 `"mode":"demo"`，没有 `/api/window/*` 等接口，页面连到它会收到 404：
+
+- 新版 `start.sh` 会校验服务身份（`service: causalnode-webui-c` 与 `Server: CausalNodeWebUI`）。端口被旧版 `server.py`/旧 C 服务占用时会自动停止并重启；被其他进程占用时直接报错并提示换端口，不再误报“已在运行”。
+- 手动排查：`ss -ltnp | grep -E ':(10010|10011)'` 找到 PID 后 `kill <PID>`，或先执行 `sh scripts/stop.sh`。
+- 页面状态栏和底部提示条会显示「后端身份不符」「窗口操作失败：…」，不再静默失败。
+
 ## 界面
 
 - **自绘标题栏**：拖动空白处移动窗口；右侧最小化 / 最大化 / 关闭；窗口八条边缘可缩放。

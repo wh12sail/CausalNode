@@ -48,16 +48,113 @@ FRONTEND_URL="http://${APP_HOST_IP}:${WEB_PORT}"
 BROWSER_URL="${FRONTEND_URL}/?apiPort=${API_PORT}"
 API_URL="http://${APP_HOST_IP}:${API_PORT}"
 
-http_ok() {
+# 抓取 URL 的「状态行 + 响应头 + 正文」（优先 curl；没有 curl 时退回 bash /dev/tcp）
+fetch_url() {
+  _u="$1"
   if command -v curl >/dev/null 2>&1; then
-    curl -fsS --noproxy '*' -m 1 "$1" >/dev/null 2>&1
+    curl -sS --noproxy '*' -m 1 -i "$_u" 2>/dev/null || true
+    return 0
+  fi
+  _rest="${_u#http://}"
+  _hp="${_rest%%/*}"
+  _path="/${_rest#*/}"
+  [ "$_path" = "/$_rest" ] && _path="/"
+  _h="${_hp%%:*}"
+  _p="${_hp##*:}"
+  [ "$_p" = "$_hp" ] && _p=80
+  timeout 1 bash -c "exec 3<>/dev/tcp/${_h}/${_p}; printf 'GET %s HTTP/1.0\r\nHost: %s\r\n\r\n' '${_path}' '${_h}' >&3; cat <&3" 2>/dev/null || true
+}
+
+http_ok() {
+  fetch_url "$1" | head -n 1 | grep -q '^HTTP/'
+}
+
+# 服务身份校验：不能只看端口有没有 HTTP 200。
+# 旧版 Python 演示服务占着 10010/10011 时也会返回 200，但它是 demo 后端，
+# 没有 /api/window/* 接口，窗口按钮就会"点了没反应"。
+api_is_ours() {
+  fetch_url "http://127.0.0.1:${API_PORT}/api/health" | grep -q '"service":"causalnode-webui-c"'
+}
+web_is_ours() {
+  fetch_url "http://127.0.0.1:${WEB_PORT}/" | grep -qi '^Server: *CausalNodeWebUI'
+}
+
+port_listening() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn 2>/dev/null | awk -v port="$1" 'NR > 1 && $4 ~ ("[:.]" port "$") {found=1} END {exit found ? 0 : 1}'
     return $?
   fi
-  # 没装 curl 时用 bash 的 /dev/tcp 做最小探活
-  local hp="${1#http://}"
-  hp="${hp%%/*}"
-  local h="${hp%%:*}" p="${hp##*:}"
-  timeout 1 bash -c "exec 3<>/dev/tcp/${h}/${p}; printf 'GET / HTTP/1.0\r\nHost: %s\r\n\r\n' '${h}' >&3; head -c 5 <&3 | grep -q HTTP" >/dev/null 2>&1
+  fetch_url "http://127.0.0.1:${1}/" | head -n 1 | grep -q '^HTTP/'
+}
+
+pids_on_port() {
+  {
+    if command -v ss >/dev/null 2>&1; then
+      ss -ltnp 2>/dev/null | awk -v port="$1" 'NR > 1 && $4 ~ ("[:.]" port "$") {print}' |
+        grep -o 'pid=[0-9]*' | cut -d= -f2
+    fi
+    if command -v fuser >/dev/null 2>&1; then
+      fuser -n tcp "$1" 2>/dev/null | tr -s ' ' '\n' | grep -E '^[0-9]+$' || true
+    fi
+    if command -v lsof >/dev/null 2>&1; then
+      lsof -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null || true
+    fi
+  } | sort -u 2>/dev/null
+}
+
+# 该 PID 是否属于本项目 webui 的旧服务（旧版 Python server.py 或旧 C 服务实例）
+is_stale_causalnode() {
+  _p="/proc/$1"
+  [ -r "$_p/cmdline" ] || return 1
+  _cmd="$(tr '\0' ' ' < "$_p/cmdline" 2>/dev/null || true)"
+  _cwd="$(readlink "$_p/cwd" 2>/dev/null || true)"
+  case "$_cmd" in
+    *"$APP_DIR/backend/server"*|*"$APP_DIR/frontend/server"*) return 0 ;;
+    *"$APP_DIR/backend/server.py"*|*"$APP_DIR/frontend/server.py"*) return 0 ;;
+  esac
+  case "$_cwd" in
+    "$APP_DIR"|"$APP_DIR/"*)
+      case "$_cmd" in
+        *server.py*|*http.server*|*"/webui/backend/server"*|*"/webui/frontend/server"*) return 0 ;;
+      esac
+      ;;
+  esac
+  return 1
+}
+
+# 尝试停止占用端口的旧版 CausalNode 服务；成功腾出端口返回 0
+reclaim_port() {
+  _port="$1"
+  _found=0
+  for _pid in $(pids_on_port "$_port"); do
+    if is_stale_causalnode "$_pid"; then
+      [ "$_found" = "0" ] && echo "[清理] 端口 ${_port} 被旧版 CausalNode 服务占用，正在停止…"
+      kill "$_pid" 2>/dev/null || true
+      _found=1
+    fi
+  done
+  [ "$_found" = "1" ] || return 1
+  _i=0
+  while [ "$_i" -lt 30 ]; do
+    port_listening "$_port" || return 0
+    sleep 0.1
+    _i=$((_i + 1))
+  done
+  for _pid in $(pids_on_port "$_port"); do
+    is_stale_causalnode "$_pid" && kill -9 "$_pid" 2>/dev/null || true
+  done
+  sleep 0.3
+  port_listening "$_port" && return 1 || return 0
+}
+
+port_busy_help() { # port label
+  echo "[错误] 端口 ${1} 被其它进程占用，且不是本项目可识别的旧服务（无法自动停止）。" >&2
+  for _pid in $(pids_on_port "$1"); do
+    echo "       PID ${_pid}: $(tr '\0' ' ' < "/proc/${_pid}/cmdline" 2>/dev/null || echo '?')" >&2
+  done
+  echo "       处理办法：运行 ss -ltnp | grep :${1} 找到占用进程并 kill，或换端口启动：" >&2
+  echo "       API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh" >&2
+  echo "       （${2}默认端口可在 config.env 中修改）" >&2
 }
 
 wait_for() {
@@ -82,35 +179,57 @@ if ! bash "$APP_DIR/scripts/build.sh"; then
 fi
 
 # ---------- 1. 后端（C） ----------
-if http_ok "http://127.0.0.1:${API_PORT}/api/health"; then
-  echo "[后端] 已在运行（端口 ${API_PORT}）"
-else
+start_backend() {
   echo "[后端] 启动 API 服务（C，端口 ${API_PORT}）…"
   API_HOST="$API_HOST" API_PORT="$API_PORT" \
     setsid "$APP_DIR/backend/server" >> "$LOG_DIR/backend.log" 2>&1 < /dev/null &
   echo $! > "$RUNTIME_DIR/backend.pid"
-  if ! wait_for "http://127.0.0.1:${API_PORT}/api/health" 50; then
+  if ! wait_for "http://127.0.0.1:${API_PORT}/api/health" 50 || ! api_is_ours; then
     echo "[错误] 后端启动失败，最近日志：" >&2
     tail -n 20 "$LOG_DIR/backend.log" >&2 || true
     exit 1
   fi
   echo "[后端] 已就绪：http://${APP_HOST_IP}:${API_PORT}/api/health"
+}
+
+if api_is_ours; then
+  echo "[后端] 已在运行（本版 C 服务，端口 ${API_PORT}）"
+elif port_listening "$API_PORT"; then
+  if reclaim_port "$API_PORT"; then
+    start_backend
+  else
+    port_busy_help "$API_PORT" "后端"
+    exit 1
+  fi
+else
+  start_backend
 fi
 
 # ---------- 2. 前端（C） ----------
-if http_ok "http://127.0.0.1:${WEB_PORT}/"; then
-  echo "[前端] 已在运行（端口 ${WEB_PORT}）"
-else
+start_frontend() {
   echo "[前端] 启动静态页面服务（C，端口 ${WEB_PORT}）…"
   WEB_HOST="$WEB_HOST" WEB_PORT="$WEB_PORT" \
     setsid "$APP_DIR/frontend/server" >> "$LOG_DIR/frontend.log" 2>&1 < /dev/null &
   echo $! > "$RUNTIME_DIR/frontend.pid"
-  if ! wait_for "http://127.0.0.1:${WEB_PORT}/" 50; then
+  if ! wait_for "http://127.0.0.1:${WEB_PORT}/" 50 || ! web_is_ours; then
     echo "[错误] 前端启动失败，最近日志：" >&2
     tail -n 20 "$LOG_DIR/frontend.log" >&2 || true
     exit 1
   fi
   echo "[前端] 已就绪：http://${APP_HOST_IP}:${WEB_PORT}"
+}
+
+if web_is_ours; then
+  echo "[前端] 已在运行（本版 C 服务，端口 ${WEB_PORT}）"
+elif port_listening "$WEB_PORT"; then
+  if reclaim_port "$WEB_PORT"; then
+    start_frontend
+  else
+    port_busy_help "$WEB_PORT" "前端"
+    exit 1
+  fi
+else
+  start_frontend
 fi
 
 # ---------- 3. Firefox 外壳 ----------

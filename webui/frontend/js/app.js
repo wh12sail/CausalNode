@@ -335,6 +335,13 @@
 
   function loadHealth() {
     fetch(API + '/api/health').then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.service !== 'causalnode-webui-c') {
+        /* 端口上跑的不是本版 C 后端（常见：旧版演示服务没退出占着 10011）。
+           旧后端没有 /api/window/* 等接口，必须明确告诉用户，而不是静默失败。 */
+        els.kernelState.textContent = '后端身份不符：' + API + ' 不是本版 C 服务（可能是旧版残留占用端口）';
+        toast('端口 ' + API + ' 上是旧服务：窗口按钮不可用，请先运行 sh scripts/stop.sh 再 start.sh');
+        return;
+      }
       els.kernelState.textContent = j.aic_seed
         ? ('内核就绪 · ' + (j.rules || 0) + ' 条规则 · 仅本机')
         : '未找到 ./aic_seed，请先运行 sh build.sh';
@@ -343,24 +350,50 @@
     });
   }
 
+  function winActionError(msg) {
+    if (els.toast) toast('窗口操作失败：' + (msg || '后端未响应'));
+  }
+
+  function parseErr(xhrOrResp) {
+    if (!xhrOrResp) return '';
+    if (xhrOrResp.error) return xhrOrResp.error;
+    return '';
+  }
+
   /* ---------------- 窗口控制 ---------------- */
   function winRequest(action, extra, sync) {
     var body = JSON.stringify(extra || {});
     if (sync) {
-      /* 拖动/缩放必须让 _NET_WM_MOVERESIZE 在鼠标仍按下时送达 Xfwm4，
-         异步 fetch 会在 mouseup 之后才到，窗口就不动。这里用同步请求阻塞到
-         后端确认，按钮抬起之前消息已发出。 */
+      /* 拖动/缩放用同步请求，让窗口助手在鼠标仍按住时就开始跟踪指针。
+         失败时同样要提示，不能像以前那样静默吞掉。 */
       var xhr = new XMLHttpRequest();
       xhr.open('POST', API + '/api/window/' + action, false);
       xhr.setRequestHeader('Content-Type', 'application/json');
-      try { xhr.send(body); } catch (e) {}
+      try {
+        xhr.send(body);
+        if (xhr.status >= 400) {
+          var xj = {};
+          try { xj = JSON.parse(xhr.responseText); } catch (e0) {}
+          winActionError(parseErr(xj) || ('HTTP ' + xhr.status));
+        }
+      } catch (e) {
+        winActionError('无法连接后端');
+      }
       return;
     }
     fetch(API + '/api/window/' + action, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: body
-    }).catch(function () {});
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = {};
+        try { j = JSON.parse(t); } catch (e1) {}
+        if (!r.ok) winActionError(parseErr(j) || ('HTTP ' + r.status));
+      });
+    }).catch(function () {
+      winActionError('无法连接后端');
+    });
   }
 
   function bindWindowControls() {
