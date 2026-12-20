@@ -476,6 +476,7 @@ static const CmdSpec COMMANDS[] = {
     {"crosscheck", "none",    "前向链与回溯路径对拍",             0, 0},
     {"logic",      "none",    "回溯内核 13 条不变量自检",         0, 0},
     {"archive",    "archive", "两层归档：.tar + .xz",             0, 1},
+    {"train",      "trainfile", "从案例文件训练（会写入 cold_repo）", 1, 1},
 };
 #define NCOMMANDS (sizeof(COMMANDS) / sizeof(COMMANDS[0]))
 
@@ -706,6 +707,18 @@ static int validate_request(const JVal *body, char ***out_argv, int *out_argc, c
                 FAIL_MSG("%s", "archive 只接受可选参数 clean");
             argv[argc++] = xstrdup("clean");
         }
+    } else if (strcmp(spec->kind, "trainfile") == 0) {
+        JVal *v = av->items[0];
+        char cand[PATH_MAX];
+        if (v->type != J_STR || v->slen == 0 || memchr(v->str, '\0', v->slen) ||
+            (v->slen == 1 && v->str[0] == '-'))
+            FAIL_MSG("%s", "训练案例文件必须位于仓库内且真实存在（如 train_cases.example.txt）");
+        char *rel = xstrndup(v->str, v->slen);
+        int ok = path_join_abs(PATH_REPO, rel, cand, sizeof(cand));
+        free(rel);
+        if (!ok || !under_repo_path(cand) || !is_regular_file(cand))
+            FAIL_MSG("%s", "训练案例文件必须位于仓库内且真实存在（如 train_cases.example.txt）");
+        argv[argc++] = xstrdup(cand);
     } else {
         FAIL_MSG("%s", "内部错误：未实现的参数类型");
     }

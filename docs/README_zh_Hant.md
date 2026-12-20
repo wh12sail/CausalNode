@@ -126,6 +126,45 @@ sh train_all.sh      # 13 套回歸，約一兩分鐘
 
 案例格式見 `train.c` 頂部註釋，示例見 `train_cases.example.txt`。
 
+## WebUI 控制台
+
+`webui/` 提供本機 Web 控制台：規則推演、事實投餵、審計與文言壓縮，不是聊天機器人。所有輸出都來自本機 `./aic_seed`，頁面不生成文字、不接大模型。
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="CausalNode WebUI 控制台" width="880"/>
+
+</div>
+
+### 啟動
+
+```bash
+sh build.sh                 # 選用：用 gcc 編譯核心 aic_seed（webui 缺少時也會自動安裝預編譯產物）
+cd webui
+sh scripts/start.sh         # 建置/使用預編譯 C 服務，啟動前後端並開啟自帶 Firefox 無邊框圓角視窗
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- 前端 `http://127.0.0.1:10010`，後端 API `http://127.0.0.1:10011`，預設只綁定回環位址；連接埠、視窗尺寸與圓角半徑 `WINDOW_RADIUS=20` 在 `webui/config.env` 調整。
+- 後端、靜態服務與 X11 視窗助手皆為 C 程式（libc + pthread + libX11/Xext），不需要 Python、Node 或 Java；頁面本身是 HTML/CSS/JavaScript，由 Firefox 執行。
+- `NO_FIREFOX=1 sh scripts/start.sh` 只啟動服務；`KIOSK=1` 全螢幕；臨時換埠 `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`。
+
+### 自帶預編譯產物（沒有編譯器也能跑）
+
+`webui/prebuilt/linux-x64/` 隨倉庫提供 Linux x86-64 預編譯產物：`aic_seed`、`aic_harvest`、`backend-server`、`frontend-server`、`windowctl`（校驗值見 `BUILDINFO.txt`）。`webui/scripts/build.sh` 有 `gcc` 時優先從原始碼編譯；沒有 `gcc` 或編譯失敗時自動改用預編譯產物，並在根目錄缺少 `aic_seed` 時自動安裝。強制只用預編譯產物：`USE_PREBUILT=1 sh scripts/build.sh`。其他平台仍需自行編譯。
+
+### 自帶 Firefox 離線包
+
+`webui/browser/firefox-esr.tar.xz` 打包了 Mozilla Firefox 140.15.0esr（Debian 打包，約 68 MB 壓縮 / 260 MB 解壓；授權見 `webui/browser/firefox-esr.copyright.txt`，MPL-2.0 等，說明見 `webui/browser/README.md`）。首次啟動會解壓到 `webui/.runtime/browser/firefox-esr/` 並優先使用；`USE_SYSTEM_FIREFOX=1` 可強制改用系統 Firefox。執行仍需桌面 Linux 一般已有的 GTK3、X11 等基礎圖形庫。
+
+### 介面與命令
+
+- 自繪標題列：空白處按住拖動，右側最小化 / 最大化 / 關閉，八邊與四角可縮放；四角是 X Shape 裁出的真實圓角（預設 20px），不是網頁遮罩。
+- 命令：`say`（1–32 條三元組，`!` 前綴判假）、`explain`、`report`、`query`（目標、可選最多解數、可選本次前提）、`audit`（倉庫內彙編檔與可選卷宗目錄，目錄需已存在；留空用 `cold_repo/asm_cases`）、`compress` / `decompress` / `roundtrip`（8191 位元組上限）、`crosscheck`、`logic`、`archive [clean]`、`train <案例檔>`（**會寫入 `cold_repo` 並提交規則、錯誤標籤**）。`report`、`crosscheck`、`logic`、`archive` 無需參數。無參 `./aic_seed` 演示與 `train -`（標準輸入）僅限終端。
+- API：`GET /api/health`（含 `service: causalnode-webui-c`）、`GET /api/rules`、`GET /api/commands`、`POST /api/run`（SSE 真實 stdout/stderr 與退出碼）、`POST /api/cancel`、`POST /api/window/*`（僅回環）。
+- 視窗按鈕沒反應？通常是舊服務佔著 10010/10011。新版 `start.sh` 會校驗服務身分並清理舊 CausalNode 行程，否則印出佔用 PID 並提示換埠；也可先 `sh scripts/stop.sh` 再 `start.sh`。
+
 ## 目錄結構
 
 ```

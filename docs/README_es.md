@@ -126,6 +126,45 @@ Necesitas `gcc`, `sh` POSIX y `tar` + `xz` (para restaurar el repositorio frío 
 
 Para el formato de los casos, consulta los comentarios al inicio de `train.c`; para ejemplos, consulta `train_cases.example.txt`.
 
+## Consola WebUI
+
+`webui/` ofrece una consola web local para inferencia de reglas, ingesta de hechos, auditoría y compresión en chino clásico; no es un chatbot. Todo lo que se muestra proviene del proceso local `./aic_seed`; la página no genera texto ni llama a ningún LLM.
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="Consola WebUI de CausalNode" width="880"/>
+
+</div>
+
+### Inicio
+
+```bash
+sh build.sh                 # opcional: compilar el núcleo con gcc (webui instala el binario precompilado si falta)
+cd webui
+sh scripts/start.sh         # compila/usa los servicios C, inicia front/back y abre la ventana sin marco de Firefox incluido
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- Frontend `http://127.0.0.1:10010`, API `http://127.0.0.1:10011` (solo bucle local por defecto). Puertos, tamaño de ventana y radio de esquinas (`WINDOW_RADIUS=20`) en `webui/config.env`.
+- Backend, servidor estático y ayudante de ventana X11 están en C puro (libc + pthread + libX11/Xext); no requieren Python, Node ni Java. La página es HTML/CSS/JS ejecutada por Firefox.
+- `NO_FIREFOX=1 sh scripts/start.sh` solo inicia servicios; `KIOSK=1` pantalla completa; puertos temporales: `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`.
+
+### Binarios precompilados (funciona sin compilador)
+
+`webui/prebuilt/linux-x64/` incluye binarios Linux x86-64 precompilados: `aic_seed`, `aic_harvest`, `backend-server`, `frontend-server`, `windowctl` (sumas de verificación en `BUILDINFO.txt`). `webui/scripts/build.sh` prefiere `gcc`; si falta o falla la compilación, usa estos binarios e instala `aic_seed` en la raíz si no existe. Forzar con `USE_PREBUILT=1 sh scripts/build.sh`. Otras plataformas deben compilar desde el código.
+
+### Firefox incluido
+
+`webui/browser/firefox-esr.tar.xz` incluye Mozilla Firefox 140.15.0esr (paquete Debian, ~68 MB comprimido / ~260 MB extraído; licencia en `webui/browser/firefox-esr.copyright.txt`, MPL-2.0 etc., notas en `webui/browser/README.md`). En el primer arranque se extrae en `webui/.runtime/browser/firefox-esr/` y se usa con preferencia; `USE_SYSTEM_FIREFOX=1` fuerza el Firefox del sistema. Siguen haciendo falta bibliotecas básicas de escritorio como GTK3 y X11.
+
+### Interfaz y comandos
+
+- Barra de título dibujada por la web: arrastrar zona vacía; minimizar / maximizar / cerrar y redimensionar por 8 lados; las cuatro esquinas son recortes reales de X Shape (20px por defecto), no máscaras CSS.
+- Comandos: `say` (1–32 tripletas, `!` niega), `explain`, `report`, `query` (objetivo, máximo opcional, premisas opcionales), `audit` (archivo de ensamblador + directorio de expediente opcional ya existente dentro del repositorio; vacío usa `cold_repo/asm_cases`), `compress` / `decompress` / `roundtrip` (límite 8191 bytes), `crosscheck`, `logic`, `archive [clean]` y `train <archivo de casos>` (**escribe reglas y etiquetas de error en `cold_repo`**). `report`, `crosscheck`, `logic` y `archive` no necesitan argumentos. La demo `./aic_seed` sin argumentos y `train -` (stdin) solo están en la CLI.
+- API: `GET /api/health` (informa `service: causalnode-webui-c`), `GET /api/rules`, `GET /api/commands`, `POST /api/run` (SSE con stdout/stderr reales y código de salida), `POST /api/cancel`, `POST /api/window/*` (solo bucle local).
+- ¿Botones de ventana sin respuesta? Suele haber un servicio antiguo ocupando 10010/10011. El nuevo `start.sh` valida la identidad del servicio y detiene procesos CausalNode viejos; si es otro proceso, muestra el PID y sugiere otro puerto. También `sh scripts/stop.sh` y luego `start.sh`.
+
 ## Estructura de directorios
 
 ```

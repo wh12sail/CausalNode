@@ -62,6 +62,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 - **13 套回归、4733 个判定案例，全部 0 不符**，其中 4230 例来自 Linux 7.3、248 例来自 Firefox 145 的 C++ 源码；另有回溯内核 13 条不变量与前后向对拍两项自检
 - 法则库 **97 条**，锁在 `cold_repo/rules/`，每条带来源与支持度。跑训练会往上加——起点不同（冷库有无历史）学到的条数会略有差异，这是它真在学，不是固定表
 - 指令级审计可用：喂一段 x86-64 汇编，指出栈不平衡、callee-saved 寄存器未存就覆盖、call 点未 16 字节对齐
+- `webui/` 自带本机 Web 控制台：纯 C 前后端与 X11 无边框圆角窗口助手，随仓库附带预编译产物与 Firefox 离线包，无 Python/Node/Java 依赖（见下文「WebUI 控制台」）
 
 <div align="center">
 
@@ -126,6 +127,79 @@ sh train_all.sh      # 13 套回归，约一两分钟
 
 案例格式见 `train.c` 顶部注释，示例见 `train_cases.example.txt`。
 
+## WebUI 控制台
+
+`webui/` 提供一个本地 Web 控制台：面向规则推演 / 事实投喂 / 审计 / 文言压缩，不是聊天机器人。所有输出都来自本机 `./aic_seed`，页面不生成任何文本、不接大模型。
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="CausalNode WebUI 控制台" width="880"/>
+
+</div>
+
+### 启动
+
+```bash
+sh build.sh                 # 可选：用 gcc 编译内核 aic_seed（webui 缺失时也会自动安装预编译产物）
+cd webui
+sh scripts/start.sh         # 构建/使用预编译 C 服务，启动前后端并打开自带 Firefox 无边框圆角窗口
+sh scripts/status.sh        # 查看状态
+sh scripts/stop.sh          # 关闭窗口与服务
+```
+
+- 前端 `http://127.0.0.1:10010`，后端 API `http://127.0.0.1:10011`，默认只绑定回环地址；端口、窗口尺寸、圆角半径 `WINDOW_RADIUS=20` 在 `webui/config.env` 调整。
+- 后端、前端静态服务与 X11 窗口助手全是 C 程序（libc + pthread + libX11/Xext），不需要 Python、Node 或 Java；页面本身是 HTML/CSS/JavaScript，由 Firefox 运行。
+- `NO_FIREFOX=1 sh scripts/start.sh` 只启动服务；`KIOSK=1` 全屏；`FIREFOX_BIN=/path/to/firefox` 指定浏览器；临时换端口用 `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`。
+
+### 自带预编译产物（不装编译器也能跑）
+
+`webui/prebuilt/linux-x64/` 随仓库提供 Linux x86-64 预编译产物：`aic_seed`、`aic_harvest`、`backend-server`、`frontend-server`、`windowctl`，校验值见同目录 `BUILDINFO.txt`。
+
+- `sh scripts/start.sh` 会调用 `webui/scripts/build.sh`：有 `gcc` 时优先从源码编译；没有 `gcc` 或编译失败时自动改用预编译产物，并在根目录缺少 `aic_seed` 时把它装好。
+- 强制只用预编译产物：`USE_PREBUILT=1 sh scripts/build.sh`。非 Linux x86-64 平台仍需自行编译。
+
+### 自带 Firefox 离线包
+
+`webui/browser/firefox-esr.tar.xz` 打包了 Mozilla Firefox 140.15.0esr（Debian 打包，约 68 MB 压缩 / 260 MB 解压；许可见 `webui/browser/firefox-esr.copyright.txt`，MPL-2.0 等，说明见 `webui/browser/README.md`）。首次 `start.sh` 会把它解压到 `webui/.runtime/browser/firefox-esr/` 并优先使用，不依赖系统安装的 Firefox；`USE_SYSTEM_FIREFOX=1` 可强制改用系统 Firefox。运行时仍需桌面 Linux 通常已有的 GTK3、X11 等基础图形库。
+
+### 界面与命令
+
+- **自绘标题栏**：空白处按住拖动，右上角最小化 / 最大化 / 关闭，窗口八边与四角可缩放；四角是 X Shape 裁出的真实圆角（默认 20px，非网页矩形裁剪）。
+- **三栏布局**：左侧命令面板（含最近执行记录，仅存本机 localStorage）；中间事实投喂、命令参数表单与内核输出；右侧冷记忆规则库（只读解析 `cold_repo/rules/*.rule` 的来源、支持度、证据、反例，可搜索）。
+- 输入项与 `./aic_seed` 参数一一对应：
+
+| 命令 | 表单输入 |
+|---|---|
+| `say` | 多行三元组（1–32 条，`!` 前缀表示判假） |
+| `explain` | 结论三元组 |
+| `query` | 目标三元组、最多解数（可选）、本次前提（多行，可选） |
+| `audit` | 仓库内汇编文件、卷宗目录（可选，目录需已存在；留空用内核默认 `cold_repo/asm_cases`） |
+| `compress` / `decompress` / `roundtrip` | 文本（内核限制 8191 字节） |
+| `archive` | 填 `clean` 归档后清理旧分片，留空只归档 |
+| `train` | 仓库内案例文件路径（如 `train_cases.example.txt`）；**会向 `cold_repo` 写入并提交规则、打错误标签** |
+| `report` / `crosscheck` / `logic` | 无参数，直接执行 |
+
+无参 `./aic_seed` 内置演示未放进网页（需要时在终端运行）。`train -`（标准输入）也不支持，只能填写仓库内已存在的案例文件。
+
+### API（`webui/backend/server.c`，纯 C）
+
+| 接口 | 作用 |
+|---|---|
+| `GET /api/health` | 内核是否就绪、规则条数、服务身份 `service: causalnode-webui-c` |
+| `GET /api/rules` | 只读解析冷记忆规则元数据 |
+| `GET /api/commands` | 命令白名单 |
+| `POST /api/run` | 白名单校验后执行 `./aic_seed`，SSE 逐行返回真实 stdout/stderr 与退出码 |
+| `POST /api/cancel` | 终止当前命令 |
+| `POST /api/window/*` | 窗口拖动 / 缩放 / 最小化 / 最大化 / 关闭（仅本机回环） |
+
+### 窗口外壳
+
+`webui/shell/windowctl.c`（C，libX11 + libXext）用 Motif hints 去掉系统标题栏与边框，用 X Shape 对 client 及父 frame 逐行矩形逼近真实圆角；拖动 / 缩放由子进程轮询 `XQueryPointer` 后直接 `XMoveWindow` / `XMoveResizeWindow`，不依赖窗口管理器是否响应 `_NET_WM_MOVERESIZE`；最小化 / 最大化 / 关闭分别用 `XIconifyWindow`、EWMH `_NET_WM_STATE`、`WM_DELETE_WINDOW`。`windowctl watch` 监视尺寸变化并重刷遮罩，最大化或缩放后四角仍保持圆角。Firefox 侧 `user.js` 设 `browser.tabs.inTitlebar=0` 避免 CSD 阴影边距挡住圆角，`userChrome.css` 用 `visibility: collapse` 隐藏标签栏/地址栏（用 `display: none` 会让该版本 Firefox 停止加载页面）。
+
+### 排查：窗口按钮点了没反应？
+
+通常是有旧版服务占着 10010/10011。旧演示后端的 `/api/health` 是 `"mode":"demo"`，没有 `/api/window/*`，请求会 404。新版 `start.sh` 会校验服务身份（`service: causalnode-webui-c` 与 `Server: CausalNodeWebUI`）：端口被旧版 `server.py` / 旧 C 服务占用时自动停止并重启，被其它进程占用时报错并给出换端口命令。也可以手动 `ss -ltnp | grep -E ':(10010|10011)'` 找到 PID 后 `kill`，或直接 `sh scripts/stop.sh` 再 `start.sh`。
+
 ## 目录结构
 
 ```
@@ -148,6 +222,7 @@ sh train_all.sh      # 13 套回归，约一两分钟
 ├── samples/           四份真实汇编：一份正确，三份各带一处致命缺陷
 ├── *_training.txt     训练案例：ISA、编译、汇编、内核、Firefox C++、多语言、类型、严谨性、ABI
 ├── docs/              多语言 README、Logo、截图
+├── webui/             WebUI 控制台：C 前后端、X11 窗口助手、自带 Firefox 离线包与预编译产物
 ├── build.sh           一键编译 + 演示
 └── train_all.sh       全量回归
 ```

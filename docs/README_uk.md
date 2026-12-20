@@ -126,6 +126,45 @@ sh train_all.sh      # 13 регресійних наборів, близько 
 
 Формат прикладів — у коментарях на початку `train.c`, зразки — у `train_cases.example.txt`.
 
+## Веб-консоль WebUI
+
+`webui/` — локальна веб-консоль для виведення правил, подання фактів, аудиту та стиснення класичною китайською; це не чат-бот. Усе показане надходить від локального `./aic_seed`; сторінка не генерує текст і не звертається до LLM.
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="Веб-консоль CausalNode" width="880"/>
+
+</div>
+
+### Запуск
+
+```bash
+sh build.sh                 # необов'язково: зібрати ядро через gcc (webui поставить готовий бінарник, якщо його немає)
+cd webui
+sh scripts/start.sh         # зібрати/використати готові C-служби, запустити їх і вікно Firefox без рамки
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- Frontend `http://127.0.0.1:10010`, API `http://127.0.0.1:10011` (типово лише loopback). Порту, розмір вікна й радіус кутів (`WINDOW_RADIUS=20`) задаються в `webui/config.env`.
+- Backend, статичний сервер і X11-помічник вікна написані чистим C (libc + pthread + libX11/Xext); Python, Node і Java не потрібні. Сама сторінка — HTML/CSS/JS у Firefox.
+- `NO_FIREFOX=1 sh scripts/start.sh` запускає лише служби; `KIOSK=1` — на весь екран; тимчасові порти: `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`.
+
+### Готові бінарники (працює без компілятора)
+
+`webui/prebuilt/linux-x64/` містить заздалегідь зібрані бінарники Linux x86-64: `aic_seed`, `aic_harvest`, `backend-server`, `frontend-server`, `windowctl` (контрольні суми в `BUILDINFO.txt`). `webui/scripts/build.sh` спершу пробує `gcc`; якщо його немає або збірка не вдалася, використовуються готові бінарники, а `aic_seed` за відсутності ставиться в корінь репозиторію. Примусово: `USE_PREBUILT=1 sh scripts/build.sh`. На інших платформах потрібна власна збірка.
+
+### Вбудований Firefox
+
+`webui/browser/firefox-esr.tar.xz` містить Mozilla Firefox 140.15.0esr (збірка Debian, ~68 МБ архів / ~260 МБ після розпакування; ліцензія в `webui/browser/firefox-esr.copyright.txt`, MPL-2.0 тощо, опис у `webui/browser/README.md`). Під час першого запуску розпаковується в `webui/.runtime/browser/firefox-esr/` і використовується за замовчуванням; `USE_SYSTEM_FIREFOX=1` вмикає системний Firefox. Базові бібліотеки робочого столу (GTK3, X11 тощо) все ще потрібні.
+
+### Інтерфейс і команди
+
+- Власний рядок заголовка: перетягування за порожнє місце; згорнути / розгорнути / закрити та зміна розміру з 8 боків; чотири кути — справжні вирізи X Shape (типово 20px), а не CSS-маска.
+- Команди: `say` (1–32 трійки, `!` — заперечення), `explain`, `report`, `query` (ціль, необов'язковий максимум розв'язків, необов'язкові засновки), `audit` (файл асемблера + необов'язковий наявний каталог досьє в репозиторії; порожньо — `cold_repo/asm_cases`), `compress` / `decompress` / `roundtrip` (ліміт 8191 байт), `crosscheck`, `logic`, `archive [clean]`, `train <файл випадків>` (**записує правила та мітки помилок у `cold_repo`**). `report`, `crosscheck`, `logic`, `archive` не потребують аргументів. Демо `./aic_seed` без аргументів і `train -` (stdin) доступні лише в CLI.
+- API: `GET /api/health` (повідомляє `service: causalnode-webui-c`), `GET /api/rules`, `GET /api/commands`, `POST /api/run` (SSE з реальними stdout/stderr і кодом виходу), `POST /api/cancel`, `POST /api/window/*` (лише loopback).
+- Кнопки вікна не працюють? Зазвичай порти 10010/10011 зайняті старим сервісом. Новий `start.sh` перевіряє ідентичність служби й зупиняє старі процеси CausalNode; для чужого процесу друкує PID і пропонує інший порт. Також можна виконати `sh scripts/stop.sh`, потім `start.sh`.
+
 ## Структура каталогів
 
 ```

@@ -50,6 +50,9 @@
     { name: '维护', items: [
       { id: 'archive', label: '两层归档（.tar + .xz）', fields: [
         { key: 'clean', label: '填 clean 则归档后清理旧分片，留空只归档', type: 'text', placeholder: '' }
+      ]},
+      { id: 'train', label: '案例训练（写入冷记忆）', fields: [
+        { key: 'casefile', label: '案例文件（仓库内相对路径，会向 cold_repo 写入/提交规则）', type: 'text', placeholder: 'train_cases.example.txt' }
       ]}
     ]}
   ];
@@ -150,6 +153,8 @@
         return [values.text || ''];
       case 'archive':
         return values.clean === 'clean' ? ['clean'] : [];
+      case 'train':
+        return [values.casefile || ''];
       default:
         return [];
     }
@@ -205,7 +210,12 @@
 
   function runCommand(cmd, args) {
     if (state.running) { toast('已有命令正在执行'); return; }
-    if (!args.length) { toast('请先填写参数'); return; }
+    /* 只有必须带参数的命令才检查空参数；report / crosscheck / logic /
+       archive（不带 clean）本来就是无参命令，不能在这里被拦下。 */
+    if (!args.length && ['say', 'explain', 'query', 'audit', 'compress', 'decompress', 'roundtrip', 'train'].indexOf(cmd) >= 0) {
+      toast('请先填写参数');
+      return;
+    }
     clearResult();
     setRunning(true);
     var finished = false;

@@ -24,8 +24,8 @@
 
 # 编译产物
 *.o
-aic_seed
-aic_harvest
+/aic_seed
+/aic_harvest
 
 # 运行期日志与打包快照
 data/*.log

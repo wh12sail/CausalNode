@@ -249,7 +249,32 @@ fi
 if [ -f "$APP_DIR/shell/userChrome.css" ]; then
   cp "$APP_DIR/shell/userChrome.css" "$PROFILE_DIR/chrome/userChrome.css"
 fi
-FIREFOX_BIN="${FIREFOX_BIN:-$(command -v firefox || command -v firefox-esr || true)}"
+# Firefox：默认优先用仓库自带的离线包（browser/firefox-esr.tar.xz），
+# 首次启动解压到 .runtime/browser/firefox-esr；没有离线包再退回系统 Firefox。
+# 可用 FIREFOX_BIN=/path/to/firefox 指定，或 USE_SYSTEM_FIREFOX=1 强制系统浏览器。
+BUNDLED_FF_ARCHIVE="$APP_DIR/browser/firefox-esr.tar.xz"
+BUNDLED_FF_DIR="$APP_DIR/.runtime/browser/firefox-esr"
+FIREFOX_BIN="${FIREFOX_BIN:-}"
+if [ -z "$FIREFOX_BIN" ] && [ "${USE_SYSTEM_FIREFOX:-0}" != "1" ]; then
+  if [ -x "$BUNDLED_FF_DIR/firefox-esr" ] && [ -f "$BUNDLED_FF_DIR/libxul.so" ]; then
+    FIREFOX_BIN="$BUNDLED_FF_DIR/firefox-esr"
+    echo "[外壳] 使用自带的 Firefox：$BUNDLED_FF_DIR/firefox-esr（$("$FIREFOX_BIN" --version 2>/dev/null | head -n 1)）"
+  elif [ -f "$BUNDLED_FF_ARCHIVE" ]; then
+    echo "[外壳] 首次启动：解压自带的 Firefox（约 260 MB，需要几秒）…"
+    mkdir -p "$APP_DIR/.runtime/browser"
+    if tar --touch --no-same-owner -xJf "$BUNDLED_FF_ARCHIVE" -C "$APP_DIR/.runtime/browser" >> "$LOG_DIR/firefox.log" 2>&1 \
+       && [ -x "$BUNDLED_FF_DIR/firefox-esr" ] && [ -f "$BUNDLED_FF_DIR/libxul.so" ]; then
+      chmod +x "$BUNDLED_FF_DIR/firefox-esr" 2>/dev/null || true
+      FIREFOX_BIN="$BUNDLED_FF_DIR/firefox-esr"
+      echo "[外壳] 自带 Firefox 已就绪：$FIREFOX_BIN"
+    else
+      echo "[警告] 自带 Firefox 解压失败，改用系统 Firefox。" >&2
+    fi
+  fi
+fi
+if [ -z "$FIREFOX_BIN" ]; then
+  FIREFOX_BIN="$(command -v firefox || command -v firefox-esr || true)"
+fi
 WINDOWCTL="$APP_DIR/shell/windowctl"
 
 if [ ! -x "$WINDOWCTL" ]; then

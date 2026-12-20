@@ -126,6 +126,45 @@ sh train_all.sh      # 13 套回歸，約一兩分鐘
 
 案例格式見 `train.c` 頂部註釋，示例見 `train_cases.example.txt`。
 
+## WebUI 控制臺
+
+`webui/` 為本機網頁控制臺，司規則推演、事實投餵、審計、文言壓縮，非談天機器人也。所出皆自本機 `./aic_seed`，網頁不綴文、不接大模型。
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="CausalNode WebUI 控制臺" width="880"/>
+
+</div>
+
+### 啟動
+
+```bash
+sh build.sh                 # 可選：以 gcc 編核心 aic_seed（webui 缺之則自裝預編譯之物）
+cd webui
+sh scripts/start.sh         # 構建或取預編譯 C 服務，起前後端，開自帶 Firefox 無框圓角之窗
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- 前端 `http://127.0.0.1:10010`，後端 API `http://127.0.0.1:10011`，默認唯綁本機回環。端口、窗之尺寸、圓角半徑（`WINDOW_RADIUS=20`）於 `webui/config.env` 調之。
+- 後端、靜態服務、X11 窗助皆 C 程序（libc + pthread + libX11/Xext），不須 Python、Node、Java；網頁本體乃 HTML/CSS/JavaScript，由 Firefox 行之。
+- `NO_FIREFOX=1 sh scripts/start.sh` 唯起服務；`KIOSK=1` 全屏；暫換端口：`API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`。
+
+### 自帶預編譯之物（無編譯器亦可）
+
+`webui/prebuilt/linux-x64/` 隨庫備 Linux x86-64 預編譯之物：`aic_seed`、`aic_harvest`、`backend-server`、`frontend-server`、`windowctl`（校驗見 `BUILDINFO.txt`）。`webui/scripts/build.sh` 有 `gcc` 則先自源編之；無之或編敗，則取預編譯之物，並於根目錄缺 `aic_seed` 時補之。欲強用預編譯：`USE_PREBUILT=1 sh scripts/build.sh`。他平臺仍須自編。
+
+### 自帶 Firefox 離線包
+
+`webui/browser/firefox-esr.tar.xz` 藏 Mozilla Firefox 140.15.0esr（Debian 所包，縮約 68 MB，解約 260 MB；授權見 `webui/browser/firefox-esr.copyright.txt`，MPL-2.0 等，說見 `webui/browser/README.md`）。初啟解於 `webui/.runtime/browser/firefox-esr/` 而先用之；`USE_SYSTEM_FIREFOX=1` 可強用系統 Firefox。運行仍須桌面常備之 GTK3、X11 等圖形庫。
+
+### 界面與命令
+
+- 自繪標題欄：按空白處可拖，右上可最小化、最大化、關閉，八邊四角可縮放；四角乃 X Shape 實裁之圓角（默認 20px），非網頁遮罩也。
+- 命令：`say`（一至三十二條三元組，`!` 首判假）、`explain`、`report`、`query`（目標、可選最多解數、可選本次前提）、`audit`（庫內彙編檔與可選卷宗目錄，目錄須已存；空則用 `cold_repo/asm_cases`）、`compress`／`decompress`／`roundtrip`（限 8191 位元組）、`crosscheck`、`logic`、`archive [clean]`、`train <案例檔>`（**會寫入 `cold_repo`，提交規則並打錯誤標籤**）。`report`、`crosscheck`、`logic`、`archive` 無需參數。無參之 `./aic_seed` 演示與 `train -`（標準輸入）唯命令行有之。
+- API：`GET /api/health`（含 `service: causalnode-webui-c`）、`GET /api/rules`、`GET /api/commands`、`POST /api/run`（SSE 真 stdout/stderr 與退出碼）、`POST /api/cancel`、`POST /api/window/*`（唯本機回環）。
+- 窗鈕不應？多是舊服務據 10010/10011。新 `start.sh` 驗服務之身，遇舊 CausalNode 則止而重啟；遇他程則報其 PID 並告以換端口。亦可先 `sh scripts/stop.sh`，再 `start.sh`。
+
 ## 目錄結構
 
 ```

@@ -126,6 +126,45 @@ Benötigt werden `gcc`, POSIX `sh` sowie `tar` + `xz` (um das Cold-Repository be
 
 Das Format der Fälle steht in den Kommentaren am Anfang von `train.c`, Beispiele in `train_cases.example.txt`.
 
+## WebUI-Konsole
+
+`webui/` enthält eine lokale Web-Konsole für Regelableitung, Faktenzufuhr, Audit und klassisch-chinesische Kompression — kein Chatbot. Alle Ausgaben stammen aus dem lokalen `./aic_seed`; die Seite erzeugt keinen Text und ruft kein LLM auf.
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="CausalNode WebUI-Konsole" width="880"/>
+
+</div>
+
+### Start
+
+```bash
+sh build.sh                 # optional: Kernel mit gcc bauen (webui installiert sonst die mitgelieferte Binärdatei)
+cd webui
+sh scripts/start.sh         # C-Dienste bauen/mitgeliefert nutzen, Front-/Backend starten, Firefox-Rahmenfenster öffnen
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- Frontend `http://127.0.0.1:10010`, API `http://127.0.0.1:10011` (standardmäßig nur Loopback). Ports, Fenstergröße und Eckenradius (`WINDOW_RADIUS=20`) stehen in `webui/config.env`.
+- Backend, statischer Server und X11-Fensterhelfer sind reines C (libc + pthread + libX11/Xext); Python, Node und Java werden nicht benötigt. Die Seite selbst ist HTML/CSS/JS in Firefox.
+- `NO_FIREFOX=1 sh scripts/start.sh` startet nur die Dienste; `KIOSK=1` startet im Vollbild; temporäre Ports: `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`.
+
+### Mitgelieferte Binärdateien (läuft ohne Compiler)
+
+`webui/prebuilt/linux-x64/` enthält vorgebaute Linux-x86-64-Binärdateien: `aic_seed`, `aic_harvest`, `backend-server`, `frontend-server`, `windowctl` (Prüfsummen in `BUILDINFO.txt`). `webui/scripts/build.sh` bevorzugt `gcc`; fehlt es oder schlägt der Build fehl, werden diese Binärdateien verwendet und `aic_seed` bei Bedarf im Repository-Stamm installiert. Erzwingen mit `USE_PREBUILT=1 sh scripts/build.sh`. Andere Plattformen müssen aus dem Quellcode bauen.
+
+### Mitgelieferter Firefox
+
+`webui/browser/firefox-esr.tar.xz` enthält Mozilla Firefox 140.15.0esr (Debian-Build, ca. 68 MB Archiv / 260 MB entpackt; Lizenz in `webui/browser/firefox-esr.copyright.txt`, MPL-2.0 u. a., Hinweise in `webui/browser/README.md`). Beim ersten Start wird es nach `webui/.runtime/browser/firefox-esr/` entpackt und bevorzugt genutzt; `USE_SYSTEM_FIREFOX=1` erzwingt den System-Firefox. Grundlegende Desktop-Bibliotheken wie GTK3 und X11 werden weiterhin benötigt.
+
+### Oberfläche und Befehle
+
+- Selbst gezeichnete Titelleiste: leere Fläche ziehen; Minimieren / Maximieren / Schließen und 8-Wege-Größenänderung; die vier Ecken sind echte X-Shape-Ausschnitte (Standard 20px), keine CSS-Masken.
+- Befehle: `say` (1–32 Tripel, `!` negiert), `explain`, `report`, `query` (Ziel, optional max. Lösungen, optionale Prämissen), `audit` (Assembly-Datei + optionales vorhandenes Dossier-Verzeichnis im Repository; leer nutzt `cold_repo/asm_cases`), `compress` / `decompress` / `roundtrip` (8191-Byte-Grenze), `crosscheck`, `logic`, `archive [clean]` und `train <Fall-Datei>` (**schreibt Regeln und Fehler-Tags in `cold_repo`**). `report`, `crosscheck`, `logic`, `archive` brauchen keine Argumente. Die Demo `./aic_seed` ohne Argumente und `train -` (stdin) gibt es nur in der CLI.
+- API: `GET /api/health` (meldet `service: causalnode-webui-c`), `GET /api/rules`, `GET /api/commands`, `POST /api/run` (SSE mit echtem stdout/stderr und Exit-Code), `POST /api/cancel`, `POST /api/window/*` (nur Loopback).
+- Fensterknöpfe ohne Wirkung? Meist belegt ein alter Dienst 10010/10011. Das neue `start.sh` prüft die Dienstidentität und beendet alte CausalNode-Prozesse; sonst nennt es PID und anderen Port. Alternativ `sh scripts/stop.sh` und danach `start.sh`.
+
 ## Verzeichnisstruktur
 
 ```

@@ -1,0 +1,13 @@
+CausalNode WebUI prebuilt binaries (Linux x86-64)
+built: 2026-12-20T08:11:05Z
+compiler: gcc (Debian 16.2.0-5) 16.2.0
+libc: ldd (Debian GLIBC 2.43-4) 2.43
+note: compiled with -O2 -Wall -Wextra; backend/frontend link -lpthread, windowctl links -lX11 -lXext -lm
+
+86145a841abc56c0d6b45cb756cfd83dc379acca52e8b32dd0a6c35ffc8479c5  prebuilt/linux-x64/aic_seed
+2c64b9429a2ee314adc2ea26aa346ae50e8c6955f5ba1c45149f064d5c021f13  prebuilt/linux-x64/aic_harvest
+e44b77ec174c6fc9b1371c2dae9fef60953dcb8040f58e34602c434ffec7c42e  prebuilt/linux-x64/backend-server
+23468e7da55f6c1e91fcc823d5a3aa3bec9452eb55c02c7c4e53b4e687f7fad7  prebuilt/linux-x64/frontend-server
+35eada26bd596e6da6ac8ea07baf30e2bd68c9899d933d1fabfff40349eae992  prebuilt/linux-x64/windowctl
+86145a841abc56c0d6b45cb756cfd83dc379acca52e8b32dd0a6c35ffc8479c5  ../aic_seed
+2c64b9429a2ee314adc2ea26aa346ae50e8c6955f5ba1c45149f064d5c021f13  ../aic_harvest

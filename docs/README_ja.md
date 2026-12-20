@@ -126,6 +126,45 @@ sh train_all.sh      # 13 組の回帰テスト、所要時間は 1〜2 分ほ�
 
 ケース形式は `train.c` 先頭のコメントを、例は `train_cases.example.txt` を参照してください。
 
+## WebUI コンソール
+
+`webui/` はルール推論・事実投入・監査・漢文圧縮のためのローカル Web コンソールです（チャットボットではありません）。表示される内容はすべてローカルの `./aic_seed` の出力で、ページ側で文章を生成したり LLM を呼んだりしません。
+
+<div align="center">
+
+<img src="screens/02_webui.png" alt="CausalNode WebUI コンソール" width="880"/>
+
+</div>
+
+### 起動
+
+```bash
+sh build.sh                 # 任意：gcc でカーネル aic_seed をビルド（webui は無ければ同梱バイナリを導入）
+cd webui
+sh scripts/start.sh         # C サービスをビルド/同梱バイナリで起動し、同梱 Firefox の枠なし角丸ウィンドウを開く
+sh scripts/status.sh
+sh scripts/stop.sh
+```
+
+- フロントエンド `http://127.0.0.1:10010`、API `http://127.0.0.1:10011`（既定はループバックのみ）。ポート・ウィンドウサイズ・角丸半径（`WINDOW_RADIUS=20`）は `webui/config.env` で変更できます。
+- バックエンド、静的サーバー、X11 ウィンドウヘルパーはすべて C（libc + pthread + libX11/Xext）で、Python・Node・Java は不要です。ページ本体は Firefox 上で動く HTML/CSS/JS です。
+- `NO_FIREFOX=1 sh scripts/start.sh` はサービスのみ起動、`KIOSK=1` は全画面、一時的にポート変更する場合は `API_PORT=10111 WEB_PORT=10110 sh scripts/start.sh`。
+
+### 同梱のビルド済みバイナリ（コンパイラ不要）
+
+`webui/prebuilt/linux-x64/` に Linux x86-64 向けのビルド済みバイナリ `aic_seed`、`aic_harvest`、`backend-server`、`frontend-server`、`windowctl` を同梱しています（チェックサムは `BUILDINFO.txt`）。`webui/scripts/build.sh` は `gcc` があればソースからビルドし、無い場合や失敗時は同梱バイナリを使います。ルートに `aic_seed` が無ければ自動で配置します。強制使用は `USE_PREBUILT=1 sh scripts/build.sh`。他のプラットフォームではソースからビルドしてください。
+
+### 同梱 Firefox
+
+`webui/browser/firefox-esr.tar.xz` に Mozilla Firefox 140.15.0esr（Debian 版、圧縮約 68 MB／展開後約 260 MB）を同梱しています。ライセンスは `webui/browser/firefox-esr.copyright.txt`（MPL-2.0 など）、詳細は `webui/browser/README.md`。初回起動時に `webui/.runtime/browser/firefox-esr/` へ展開して優先使用します。`USE_SYSTEM_FIREFOX=1` でシステムの Firefox を強制できます。GTK3 や X11 などの基本的なデスクトップライブラリは引き続き必要です。
+
+### 画面とコマンド
+
+- 自前描画のタイトルバー：余白をドラッグして移動、右側の最小化 / 最大化 / 閉じる、8 方向リサイズ。四隅は X Shape で実際に切り抜いた角丸（既定 20px）で、CSS のマスクではありません。
+- コマンド：`say`（1–32 個の三つ組、`!` で否定）、`explain`、`report`、`query`（目標・任意の最大解数・任意の前提）、`audit`（リポジトリ内のアセンブリファイルと任意の既存巻宗ディレクトリ、空欄なら `cold_repo/asm_cases`）、`compress` / `decompress` / `roundtrip`（8191 バイト上限）、`crosscheck`、`logic`、`archive [clean]`、`train <ケースファイル>`（**`cold_repo` にルールとエラータグを書き込みます**）。`report`・`crosscheck`・`logic`・`archive` は引数不要です。引数なしの `./aic_seed` デモと `train -`（標準入力）は CLI 専用です。
+- API：`GET /api/health`（`service: causalnode-webui-c`）、`GET /api/rules`、`GET /api/commands`、`POST /api/run`（実際の stdout/stderr と終了コードを SSE 配信）、`POST /api/cancel`、`POST /api/window/*`（ループバックのみ）。
+- ウィンドウボタンが効かない場合は、旧サービスが 10010/10011 を占有している可能性があります。新しい `start.sh` はサービス種別を検証し旧 CausalNode プロセスを停止します。他プロセスなら PID を表示して別ポートを案内します。`sh scripts/stop.sh` の後に `start.sh` でも解決します。
+
 ## ディレクトリ構成
 
 ```
