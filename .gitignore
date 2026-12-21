@@ -44,5 +44,3 @@ webui/logs/
 webui/backend/server
 webui/frontend/server
 webui/shell/windowctl
-__pycache__/
-*.pyc
