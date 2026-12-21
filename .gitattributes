@@ -1,0 +1,11 @@
+# 训练/测试语料：保留文件与功能，不参与项目语言统计
+*_training.txt linguist-detectable=false
+kernel_probe_*.txt linguist-detectable=false
+bootstrap_meta.txt linguist-detectable=false
+convergence_probe.txt linguist-detectable=false
+dict.txt linguist-detectable=false
+train_cases.example.txt linguist-detectable=false
+
+# 冷记忆库：运行期数据/归档，不计入语言
+cold_repo.tar.xz linguist-detectable=false
+cold_repo/** linguist-vendored
