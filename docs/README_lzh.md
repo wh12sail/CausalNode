@@ -1,7 +1,8 @@
 <!--
 CausalNode - Rule-based inference kernel
 Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
-SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+Additional terms and conditions apply; see LICENSE-ADDENDUM.
 Version: 0.01.0
 
 This program is free software: you can redistribute it and/or modify
@@ -206,6 +207,17 @@ sh scripts/stop.sh
 GPLv3，全文見 [`LICENSE`](../LICENSE)。英文聲明為具法律效力之正式文本，本中文說明僅為便利閱讀；若與英文原文有歧義，以英文原文為準。
 
 Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+
+Additional terms and conditions apply to the Program's original works; see
+[`LICENSE-ADDENDUM`](../LICENSE-ADDENDUM) for the binding English text.
+
+Bundled third-party components (Mozilla Firefox ESR under MPL-2.0, Git under
+GPLv2, and system X11 libraries) are not owned by the CausalNode author and
+are not covered by the addendum; each keeps its own license and all notices
+are preserved in full. Trademarks are the property of their respective owners;
+no endorsement is implied.
 
 ## 聯絡
 

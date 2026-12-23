@@ -1,7 +1,8 @@
 /*
  * CausalNode WebUI - 规则推演控制台交互
  * Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+ * Additional terms and conditions apply; see LICENSE-ADDENDUM.
  *
  * 这里不生成任何结论。所有输出都来自 POST /api/run → 本机 ./aic_seed。
  */

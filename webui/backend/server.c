@@ -1,7 +1,8 @@
 /*
  * CausalNode WebUI - 本地规则推演控制台后端（纯 C 实现）
  * Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+ * Additional terms and conditions apply; see LICENSE-ADDENDUM.
  *
  * 设计约束（与仓库 README 一致）：
  *   - 这里不是大模型网关。所有结论都来自本机 ./aic_seed，后端不生成任何文本。

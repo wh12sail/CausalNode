@@ -1,3 +1,9 @@
+<!--
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+Additional terms and conditions apply; see LICENSE-ADDENDUM.
+-->
+
 # 自带浏览器：Firefox ESR 离线包
 
 `firefox-esr.tar.xz` 是本项目 WebUI 自带的无边框外壳浏览器，来自 Debian 的 `firefox-esr` 软件包：

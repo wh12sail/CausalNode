@@ -1,7 +1,8 @@
 /*
  * CausalNode WebUI - 前端静态服务器（纯 C 实现）
  * Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+ * Additional terms and conditions apply; see LICENSE-ADDENDUM.
  *
  * 监听 127.0.0.1:10010，只负责把 frontend/ 目录下的页面交给浏览器。
  * 后端 API 在另一个端口 10011（backend/server），两者互不依赖。

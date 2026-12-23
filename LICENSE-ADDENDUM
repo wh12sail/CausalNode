@@ -1,0 +1,315 @@
+CausalNode GPLv3 Additional Terms and Conditions
+Version 1.0 (LicenseRef-CausalNode-Addendum-1.0)
+
+Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+
+This document is an addendum to the GNU General Public License version 3
+(the "GPLv3"). The Program is primarily licensed under the terms of the
+GPLv3, available at https://www.gnu.org/licenses/gpl-3.0.txt
+
+Preamble
+
+This Addendum is made under Section 7 ("Additional Terms") of the GPLv3.
+It supplements the GPLv3 with additional permissions, conditions, and
+exceptions for the Program. Where this Addendum grants no permission, the
+GPLv3 applies unchanged. Where this Addendum imposes a condition or
+limitation, that condition or limitation governs.
+
+The English text of this Addendum is the legally binding version. Any
+translation is provided for convenience only and has no legal effect.
+
+If any provision of this Addendum is held to be invalid or unenforceable,
+the remaining provisions shall continue in full force and effect.
+
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+
+
+1. Definitions
+
+1.1 "Program" means the CausalNode original works released under the
+    GPLv3-or-later, including their source code, compiled forms, rules,
+    scripts, documentation, and lawful derivative works.
+
+1.2 "Covered Work" means the Program, or any work based on the Program
+    that is subject to the GPLv3 by modification, combination, linkage,
+    reproduction, or distribution.
+
+1.3 "AI-Generated Output" means code, configuration, rules, technical
+    descriptions, or other reusable technical material that is directly
+    generated, assisted, selected, rewritten, completed, or derived by the
+    Program. Merely reading the Program's output and independently writing
+    similar code, or merely using the ideas, algorithms, or functions
+    implemented by the Program, does not by itself constitute
+    AI-Generated Output.
+
+1.4 "Restricted Entity" means Google LLC, Alphabet Inc., DeepMind
+    Technologies Limited, Anthropic PBC, and their respective direct or
+    indirect Controlling Affiliates; together with any contractor, agent,
+    or service provider acting specifically on behalf of, and under the
+    direct control of, any of the foregoing for the purpose of carrying
+    out a Restricted Activity. "Controlling Affiliate" means an entity
+    that controls, is controlled by, or is under common control with a
+    named entity, where "control" means the power to direct management
+    or policies, whether by ownership, contract, or otherwise. A natural
+    person is not a Restricted Entity merely by reason of current or past
+    employment by a Restricted Entity, and an independent third party is
+    not a Restricted Entity merely by reason of an ordinary commercial
+    relationship with one.
+
+1.5 "Restricted Activity" means reproducing, modifying, merging,
+    linking, distributing, crawling, scraping, indexing, parsing, or
+    archiving the Program or its output; or using the Program or its
+    output for training, fine-tuning, reinforcement learning, distillation,
+    evaluation, benchmark construction, synthetic data generation, or
+    model improvement; or integrating the Program or its output into a
+    product, service, system, or development workflow.
+
+1.6 "Prohibited Android Target" means: the Android Open Source Project
+    (AOSP); Android system, framework, hardware abstraction layer, vendor
+    implementation, system service, system application, or system library
+    code; any Android boot, recovery, vendor, system, product, or odm
+    system image; any Google-maintained Android platform code repository;
+    and any material distributed as preinstalled software, firmware, OTA
+    update, or privileged system component of an Android system. It does
+    not include ordinary Android userspace applications, nor personal
+    operation on an Android device that complies with the Owner-Operated
+    Device Exception in Section 4.
+
+
+2. No License Granted to Restricted Entities
+
+2.1 No license, permission, waiver, or defense license, express or
+    implied, is granted to any Restricted Entity under this Addendum or
+    under the GPLv3 with respect to the Program or any Covered Work.
+
+2.2 A Restricted Entity shall not engage in any Restricted Activity
+    without a separate written authorization signed by the copyright
+    holder. Obtaining, downloading, retaining, caching, or receiving a
+    copy of the Program does not constitute a grant of license.
+
+2.3 A Restricted Entity asserting the existence of a license bears the
+    burden of proving that license. Nothing in this Section limits rights
+    that cannot be excluded under applicable mandatory law.
+
+
+3. No Android System-Code Flow-Through
+
+3.1 No person shall merge, submit, upload, link, embed, package, write
+    into, or distribute to any Prohibited Android Target any of: the
+    Program; any Covered Work; any AI-Generated Output; or any rule,
+    model, dataset, or technical material identifiable as originating from
+    the Program.
+
+3.2 This restriction binds all persons, and is not limited to Restricted
+    Entities.
+
+3.3 The restrictions in this Section may not be circumvented by renaming,
+    format conversion, obfuscation, transpilation, re-packaging,
+    compression, presenting output as human-written code, routing through
+    a contractor, automated tool, or mirror repository, or splitting
+    output into fragments.
+
+3.4 This Section does not prohibit use of the Program in an ordinary
+    Android userspace application in accordance with the GPLv3 and this
+    Addendum, personal operation under Section 4, or an independent
+    re-implementation of the ideas, interfaces, or functions of the
+    Program.
+
+
+4. Owner-Operated Device Exception
+
+4.1 Scope. Notwithstanding Section 3, an individual may operate (but not
+    modify, distribute, or sublicense) the Program on that individual's
+    own Android device, provided all of the following conditions are
+    simultaneously satisfied:
+
+    (a) the process operating the Program has and maintains real
+        privileges of uid=0, gid=0, euid=0, and egid=0, being full root
+        identity and not merely a subset of Linux capabilities or a
+        system-signature privilege;
+
+    (b) the device bootloader is in a verifiably unlocked state, as shown
+        by a reliable and auditable indicator that is difficult for an
+        ordinary application to forge, such as the Android property
+        ro.boot.verifiedbootstate=orange, or ro.boot.flash.locked=0, or an
+        equivalent boot-protected or otherwise reliable mechanism;
+
+    (c) operation is for personal research, audit, local inference, or
+        device administration; and
+
+    (d) operation is not performed on behalf of, for the benefit of, or
+        using the name, devices, or infrastructure of a Restricted
+        Entity, and no hosting, run service, API, subscription, or other
+        service is provided to any third party.
+
+4.2 A mere change to an environment variable, an ordinary file, or an
+    easily forged userspace flag is not sufficient proof of an unlocked
+    bootloader.
+
+4.3 This Exception grants only a right to operate. It does not grant any
+    right to modify, distribute, sublicense, write the Program into a
+    system image, submit output to Android system code, or any right to a
+    Restricted Entity. Obtaining root privileges or unlocking a
+    bootloader does not itself grant any additional copyright license to
+    the Program.
+
+4.4 This Exception does not apply where the purpose of the operation is,
+    in substance, to preinstall the Program or its output into firmware,
+    write it into a system partition, merge it into AOSP, distribute it
+    as a vendor or system service, or make it available for use by a
+    Restricted Entity, even if the process uid, gid, euid, and egid are 0.
+
+
+5. AI-Generated Output Conditions
+
+5.1 When distributing AI-Generated Output, the distributor shall preserve
+    a reasonably identifiable notice of origin, for example:
+
+        Generated or assisted by CausalNode.
+        Licensed under GPL-3.0-or-later WITH
+        LicenseRef-CausalNode-Addendum-1.0.
+
+5.2 License notices, provenance markers, or audit information produced by
+    the Program shall not be removed, concealed, or falsified.
+
+5.3 Where AI-Generated Output is embedded in a larger work, the output
+    remains subject to this Addendum; this does not of itself determine
+    the legal nature of other independent portions of that larger work.
+
+5.4 No claim is made to copyright in code independently written by a human
+    where no generation relationship with the Program exists. To the
+    extent output is not itself a copyrightable work, this Section applies
+    to its use and distribution to the maximum extent permitted by
+    applicable law.
+
+
+6. Flow-Down of Conditions
+
+6.1 Anyone distributing a Covered Work, a modified version, or a work
+    containing AI-Generated Output shall preserve this Addendum and all
+    license notices, and shall impose the enforceable restrictions herein
+    on downstream recipients.
+
+6.2 These restrictions shall not be evaded by relicensing, renaming,
+    containerization, binary distribution, code generation services, or
+    other means.
+
+6.3 A separate written commercial license from the copyright holder is
+    not subject to the GPLv3 copyleft or this Addendum, but only to the
+    extent expressly stated in that writing.
+
+
+7. Reservation of Rights; Text and Data Mining Opt-Out
+
+7.1 All rights not expressly granted are reserved.
+
+7.2 As to Restricted Entities, no right to text and data mining, training,
+    analysis, or extraction is granted.
+
+7.3 To the maximum extent permitted by applicable law, the copyright
+    holder expressly reserves rights and opts out of any text and data
+    mining exception or limitation, including under Article 4 of Directive
+    (EU) 2019/790, corresponding UK, Japanese, Singaporean, and other
+    comparable regimes, and any similar present or future exception that
+    permits rights to be reserved or opted out of.
+
+
+8. Termination and Reinstatement
+
+8.1 Violation of this Addendum terminates the relevant license
+    automatically.
+
+8.2 A Restricted Entity is deemed never to have received a license; its
+    unauthorized use constitutes infringement rather than mere breach of
+    license.
+
+8.3 A non-Restricted Entity that ceases the violation and cures any
+    curable breach after notice may have its license reinstated upon the
+    copyright holder's express written confirmation.
+
+8.4 Bona fide downstream recipients retain the protection afforded by the
+    GPLv3 under applicable law, except where they act with knowledge of a
+    circumvention arrangement.
+
+8.5 The copyright holder may seek injunctive, interim, and other
+    equitable relief to prevent irreparable harm.
+
+
+9. Patent License Limitation
+
+9.1 The patent license under the GPLv3 extends only to the scope
+    permitted by this Addendum.
+
+9.2 No patent license, implied license, or defense of estoppel is granted
+    to any Restricted Entity, to any practice directed to a Prohibited
+    Android Target, or to any use that violates the flow-through
+    restriction in Section 3.
+
+9.3 Nothing in this Section states or implies that the copyright holder
+    owns any particular patent.
+
+
+10. Severability
+
+10.1 If any provision is found invalid or unenforceable, it shall be
+     reformed or severed only to the minimum extent necessary, and the
+     remaining provisions shall continue in effect.
+
+10.2 Where the restriction in Section 3 and the Exception in Section 4
+     cannot fully coexist, the copyright holder's intent to restrict
+     access by Restricted Entities and to prevent Covered Work and
+     AI-Generated Output from entering Android system code shall be given
+     priority.
+
+10.3 No invalidity of any provision shall operate to grant a license to a
+     Restricted Entity.
+
+
+11. Third-Party Components
+
+11.1 This Addendum applies only to the Program's original works. It does
+     not alter the original license terms of Firefox, Git, or any other
+     third-party component.
+
+11.2 Third-party programs distributed in compiled form are not Covered
+     Work merely by reason of being in the same repository, archive, or
+     distribution medium as the Program.
+
+11.3 Invoking, launching, or communicating with a third-party program via
+     process, command-line, or network interface does not of itself alter
+     the legal nature of the respective works.
+
+11.4 All third-party copyright, license, source-code-offer, and
+     provenance notices shall be preserved in full.
+
+
+12. Versioning and Acceptance
+
+12.1 A later version of this Addendum takes effect only where the
+     copyright holder expressly publishes it, the user has a reasonable
+     opportunity to decline it when obtaining the new version, and
+     applicable law permits continued use to constitute acceptance.
+
+12.2 No person may modify the definitions of Restricted Entity,
+     Prohibited Android Target, or other core terms and continue to
+     represent the work as using the original license identifier.
+
+12.3 A derivative work may use different additional terms provided that
+     it clearly identifies the modifier, preserves the original copyright
+     and license notices, and does not create confusion with the official
+     scope of the original Program's license.
+
+
+Plain-Language Summary (non-binding)
+
+This project is GPLv3-or-later for the public. It grants no license to
+Google/Alphabet/DeepMind and Anthropic and their controlled affiliates.
+No one may put this program or its generated output into Android system
+code, AOSP, firmware, or system images. An individual may run it on their
+own Android device only with full root (uid/gid/euid/egid = 0) and a
+verifiably unlocked bootloader, for personal use only. Root and an
+unlocked bootloader do not grant extra copyright permission and do not
+allow system preinstallation or redistribution. Bundled third-party
+binaries such as Firefox and Git keep their own licenses and are not
+owned by this project's author. This summary has no legal effect; the
+terms above govern.

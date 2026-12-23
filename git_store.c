@@ -8,7 +8,8 @@
 static const char rule_license[] =
     "# CausalNode - Rule-based inference kernel\n"
     "# Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>\n"
-    "# SPDX-License-Identifier: GPL-3.0-or-later\n"
+    "# SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0\n"
+    "# Additional terms and conditions apply; see LICENSE-ADDENDUM.\n"
     "# Version: 0.01.0\n"
     "#\n"
     "# This program is free software: you can redistribute it and/or modify\n"

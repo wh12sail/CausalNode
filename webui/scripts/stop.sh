@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+# SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+# Additional terms and conditions apply; see LICENSE-ADDENDUM.
 # ============================================================
 # CausalNode WebUI —— 停止服务
 # 用法：

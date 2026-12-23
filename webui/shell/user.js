@@ -1,3 +1,6 @@
+// Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+// SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+// Additional terms and conditions apply; see LICENSE-ADDENDUM.
 // CausalNode WebUI · Firefox 独立配置模板
 // 由 scripts/start.sh 复制到 .runtime/firefox-profile/user.js，
 // 只影响本应用的窗口，不会改动系统默认 Firefox。

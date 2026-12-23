@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+# SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+# Additional terms and conditions apply; see LICENSE-ADDENDUM.
 # ============================================================
 # CausalNode WebUI —— 一键启动（前端 / 后端均为纯 C 程序，不依赖 Python）
 #   1. 编译并启动后端 API （默认 127.0.0.1:10011）

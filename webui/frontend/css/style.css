@@ -1,7 +1,8 @@
 /*
  * CausalNode WebUI - 控制台样式
  * Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+ * Additional terms and conditions apply; see LICENSE-ADDENDUM.
  *
  * 窗口外边框与圆角由 X Shape 在 X11 层真实渲染，网页这里只画内部卡片圆角。
  * body 背景保持透明，让窗口角落露出后面的桌面。

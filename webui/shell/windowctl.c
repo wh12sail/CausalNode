@@ -1,5 +1,8 @@
 /*
  * CausalNode WebUI · X11 窗口控制助手
+ * Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+ * Additional terms and conditions apply; see LICENSE-ADDENDUM.
  * ------------------------------------------------------------
  * 只依赖 libX11 / libXext（系统自带），不依赖 electron / chromium。
  * 作用：

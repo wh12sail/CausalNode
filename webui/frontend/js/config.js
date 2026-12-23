@@ -1,5 +1,8 @@
 /* ============================================================
    CausalNode WebUI · 运行时配置
+   Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+   SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+   Additional terms and conditions apply; see LICENSE-ADDENDUM.
    前端与后端分端口部署，默认只在本机回环地址访问：
      - 前端页面：http://127.0.0.1:10010
      - 后端 API ：http://127.0.0.1:10011

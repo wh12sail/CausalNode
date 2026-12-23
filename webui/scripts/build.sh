@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 wh12sail <wh_12_sail@outlook.com>
+# SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-CausalNode-Addendum-1.0
+# Additional terms and conditions apply; see LICENSE-ADDENDUM.
 # ============================================================
 # CausalNode WebUI —— 编译 C 服务与 X11 窗口助手
 #   - 根目录 aic_seed        ← prebuilt 兜底 / 根 build.sh 编译
